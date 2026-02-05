@@ -1,0 +1,45 @@
+using my.grconfirmation as my from '../db/schema';
+
+service VendorService {
+    // @odata.draft.enabled
+    entity Submissions as projection on my.Submissions;
+
+    action sendInvite(vendorEmail: String, vendorName: String) returns String;
+}
+
+annotate VendorService.SubmissionItems with @(
+    UI.LineItem: [
+        { Label: 'Goods Name', Value: goodsName },
+        { Label: 'Quantity', Value: quantity },
+        { Label: 'Unit', Value: unit }
+    ]
+);
+
+annotate VendorService.Submissions with @(
+    UI.LineItem: [
+        { Label: 'Vendor', Value: vendorName },
+        { Label: 'Submission Date', Value: submissionDate },
+        { Label: 'Status', Value: status }
+    ],
+    UI.Facets: [
+        {
+            $Type : 'UI.ReferenceFacet',
+            ID : 'MainInfoFacet',
+            Label : 'Main Info',
+            Target : '@UI.FieldGroup#MainInfo',
+        },
+        {
+            $Type : 'UI.ReferenceFacet',
+            ID : 'ItemsFacet',
+            Label : 'Items Info',
+            Target : 'items/@UI.LineItem',
+        }
+    ],
+    UI.FieldGroup #MainInfo: {
+        Data : [
+            { Value: vendorName },
+            { Value: submissionDate },
+            { Value: status }
+        ]
+    }
+);
