@@ -3,11 +3,15 @@
   "version": "1.0.0",
   "description": "A simple CAP project.",
   "dependencies": {
+    "@ant-design/icons": "^6.1.0",
     "@cap-js/hana": "^2",
+    "@cap-js/postgres": "^2",
     "@sap/cds": "^9",
     "@sap/xssec": "^4",
-    "express": "^4",
-    "@cap-js/postgres": "^2"
+    "antd": "^6.2.3",
+    "axios": "^1.13.4",
+    "dotenv": "^17.2.3",
+    "express": "^4"
   },
   "devDependencies": {
     "@cap-js/sqlite": "^2",
