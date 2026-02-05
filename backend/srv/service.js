@@ -1,6 +1,9 @@
-require('dotenv').config();
+require("dotenv").config();
 const cds = require('@sap/cds');
 const nodemailer = require('nodemailer');
+
+// console.log("USER:", process.env.GMAIL_USER);
+// console.log("PASS:", process.env.GMAIL_PASS ? "LOADED" : "MISSING");
 
 module.exports = cds.service.impl(async function() {
     const { Submissions } = this.entities;
@@ -21,7 +24,8 @@ module.exports = cds.service.impl(async function() {
         const {vendorEmail, vendorName } = req.data;
 
         // change it after using BTP link
-        const appUrl = "http://localhost:4004/app/vendor_portal/src/App.jsx";
+        // const appUrl = "http://localhost:4004/app/vendor_portal/src/App.jsx";
+        const appUrl = "https://port5174-workspaces-ws-dk1l2.eu30.applicationstudio.cloud.sap/";
         const mailOptions = {
             from: `"SAP CAP System" <${gmailUser}>`,
             to: vendorEmail,
