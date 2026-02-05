@@ -9,7 +9,7 @@ module.exports = cds.service.impl(async function() {
         service: 'gmail',
         auth: {
             user: 'mengxibitan.yu@gmail.com', 
-            pass: 'oiff gosd nsye bhap'
+            pass: ''
         }
     });
 
