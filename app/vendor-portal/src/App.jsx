@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Table, Button, Card, Typography, message, Modal, 
-  Input, InputNumber, Select, Space, Divider, Form 
+  Input, InputNumber, Select, Divider, Form, Upload 
 } from 'antd';
 import { 
   PlusOutlined, DeleteOutlined, CloudUploadOutlined, 
-  SafetyCertificateOutlined, ShoppingCartOutlined 
+  SafetyCertificateOutlined, ShoppingCartOutlined, 
+  UploadOutlined, FilePdfOutlined
 } from '@ant-design/icons';
 import axios from 'axios';
 import './App.css';
@@ -30,6 +31,8 @@ function App() {
     { key: Date.now(), goodsName: '', quantity: '', unit: undefined }
   ]);
   
+  const [fileList, setFileList] = useState([]);
+
   const [isReviewOpen, setIsReviewOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -69,6 +72,36 @@ function App() {
     setItems(newItems);
   };
 
+  const handleFileChange = (info) => {
+    let newFileList = [...info.fileList];
+    newFileList = newFileList.slice(-1); 
+    setFileList(newFileList);
+  };
+
+  const beforeUpload = (file) => {
+    const isPdf = file.type === 'application/pdf';
+    if (!isPdf) {
+      message.error('You can only upload PDF files!');
+      return Upload.LIST_IGNORE;
+    }
+
+    const isLt3M = file.size / 1024 / 1024 < 3;
+    if (!isLt3M) {
+      message.error('File must be smaller than 3MB!');
+      return Upload.LIST_IGNORE;
+    }
+    return false;
+  };
+
+  const getBase64 = (file) => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = error => reject(error);
+    });
+  };
+
   const onPreSubmit = () => {
     if (!vendorName) {
       message.error("Please enter Vendor Name.");
@@ -97,18 +130,36 @@ function App() {
   const handleFinalSubmit = async () => {
     setIsSubmitting(true);
 
-    const payload = {
+    try {
+      let fileData = null;
+      let fileName = null;
+      let mediaType = null;
+
+      
+      if (fileList.length > 0) {
+        const file = fileList[0].originFileObj;
+        fileName = file.name;
+        mediaType = file.type;
+        
+        const base64Str = await getBase64(file);
+        fileData = base64Str.split(',')[1]; 
+      }
+
+      const payload = {
       vendorName: vendorName,
       submissionDate: new Date().toISOString(),
       userTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      fileName: fileName,
+      mediaType: mediaType,
+      content: fileData,
+      
       items: items.map(item => ({
         goodsName: item.goodsName,
         quantity: parseInt(item.quantity),
         unit: item.unit
       }))
     };
-
-    try {
+    
       await axios.post('/odata/v4/vendor/Submissions', payload);
       
       message.success("Submitted successfully! Confirmation email sent.");
@@ -212,6 +263,17 @@ function App() {
                   onChange={(e) => setVendorName(e.target.value)} 
                 />
             </Form.Item>
+            <Form.Item label={<span style={{ fontWeight: 'bold' }}>Upload Document (PDF)</span>}>
+                <Upload 
+                    fileList={fileList}
+                    onChange={handleFileChange}
+                    beforeUpload={beforeUpload}
+                    maxCount={1}
+                    accept=".pdf"
+                >
+                    <Button icon={<UploadOutlined />}>Click to Upload PDF</Button>
+                </Upload>
+            </Form.Item>
         </Form>
 
         <Divider orientation="left">Items Information</Divider>
@@ -252,6 +314,8 @@ function App() {
       >
         <div className="review-info-box">
             <Text strong>Vendor:</Text> <Text>{vendorName}</Text>
+            <br/>
+            <Text strong>Attachment:</Text> <Text>{fileList.length > 0 ? fileList[0].name : "None"}</Text><br/>
             <br/>
             <Text strong>Total Items:</Text> <Text>{items.length}</Text>
         </div>

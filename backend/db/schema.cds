@@ -6,6 +6,10 @@ entity Submissions {
     submissionDate : DateTime;
     status : String(20) default 'Pending';
     userTimeZone : String(50);
+    fileName : String(200);
+    mediaType : String(100);
+    @Core.MediaType: mediaType
+    content : LargeBinary;
     items : Composition of many SubmissionItems on items.parent = $self;
 }
 

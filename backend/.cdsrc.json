@@ -1,0 +1,9 @@
+{
+  "server": {
+    "express": {
+      "body_parser": {
+        "limit": "10mb"
+      }
+    }
+  }
+}
