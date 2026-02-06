@@ -19,7 +19,9 @@ function App() {
   const [verifiedVendorName, setVerifiedVendorName] = useState('');
   const [currentStep, setCurrentStep] = useState(0);
   const [fileList, setFileList] = useState([]);
-  const [items, setItems] = useState([]);
+  const [items, setItems] = useState([
+    { key: Date.now(), goodsName: '', quantity: '', unit: '' }
+  ]);
   const [uploading, setUploading] = useState(false);
   const [form] = Form.useForm();
   const [loginForm] = Form.useForm();
@@ -66,9 +68,22 @@ function App() {
   };
 
   const handleAddItem = () => {
-    setItems([...items, { key: Date.now(), goodsName: '', quantity: 1, unit: 'PC' }]);
+    setItems([...items, { key: Date.now(), goodsName: '', quantity: '', unit: '' }]);
   };
-  const handleDeleteItem = (key) => setItems(items.filter(item => item.key !== key));
+  const handleDeleteItem = (key) => {
+    if (items.length <= 1) {
+      const resetItems = items.map(item => {
+        if (item.key === key) {
+           return { ...item, goodsName: '', quantity: '', unit: '' };
+        }
+        return item;
+      });
+      setItems(resetItems);
+      message.info('Cleared all input informations.');
+    } else {
+      setItems(items.filter(item => item.key !== key));
+    }
+  };
   const handleItemChange = (key, field, value) => {
     setItems(items.map(item => item.key === key ? { ...item, [field]: value } : item));
   };
@@ -76,17 +91,32 @@ function App() {
   const handleSubmit = async () => {
       try {
         const values = await form.validateFields();
-        if (fileList.length === 0) return message.error('Please upload PDF!');
-        if (items.length === 0) return message.error('Add items!');
+
+        const invalidName = items.filter(item => !item.goodsName || item.goodsName.trim() === '');
+        if (invalidName.length > 0) {
+          return message.error('Goods Name should not be empty.');
+        }
+
+        const invalidQuantity = items.filter(item => Number(item.quantity) <= 0);
+        if (invalidQuantity.length > 0) {
+          return message.error('Quantity should be greater than 0.');
+        }
+        
+        const invalidUnit = items.filter(item=>!item.unit || item.unit.trim() === '');
+        if (invalidUnit.length > 0) {
+          return message.error('Please choose the Unit.');
+        }
+
         setUploading(true);
-        const file = fileList[0];
+        const hasFile = fileList.length > 0;
+        const file = hasFile ? fileList[0] : null;
         const payload = {
             vendorName: verifiedVendorName,
             submissionDate: new Date().toISOString(),
             userTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-            fileName: file.name,
-            mediaType: file.type || 'application/pdf',
-            content: file.originFileObj.base64Content,
+            fileName: hasFile ? file.name : null,
+            mediaType: hasFile ? (file.type || 'application/pdf') : null,
+            content: hasFile ? file.originFileObj.base64Content : null,
             items: items.map(item => ({
                 goodsName: item.goodsName,
                 quantity: Number(item.quantity),
@@ -100,18 +130,32 @@ function App() {
 
   const columns = [
     { title: 'Goods Name', dataIndex: 'goodsName', render: (text, record) => <Input value={text} onChange={e => handleItemChange(record.key, 'goodsName', e.target.value)} /> },
-    { title: 'Quantity', dataIndex: 'quantity', width: 100, render: (text, record) => <Input type="number" value={text} onChange={e => handleItemChange(record.key, 'quantity', e.target.value)} /> },
+    {title: 'Quantity', 
+      dataIndex: 'quantity', 
+      width: 100, 
+      render: (text, record) => (
+        <Input 
+            type="number" 
+            min={1} 
+            value={text} 
+            onChange={e => handleItemChange(record.key, 'quantity', e.target.value)} 
+        />
+      ) 
+    },
     { 
       title: 'Unit', 
       dataIndex: 'unit', 
       width: 120, 
       render: (text, record) => (
         <Select value={text} style={{ width: '100%' }} onChange={value => handleItemChange(record.key, 'unit', value)}>
-            <Option value="PC">PC</Option>
-            <Option value="KG">KG</Option>
-            <Option value="Box">Box</Option>
-            <Option value="Set">Set</Option>
+            <Option value="pcs">pcs</Option>
+            <Option value="kg">kg</Option>
+            <Option value="box">box</Option>
+            <Option value="set">set</Option>s
             <Option value="L">L</Option>
+            <Option value="mL">mL</Option>
+            <Option value="m">m</Option>
+            <Option value="cm">cm</Option>
         </Select>
       ) 
     },
@@ -150,9 +194,17 @@ function App() {
               <Form.Item label="Date"><DatePicker disabled style={{width: '100%'}} placeholder={new Date().toLocaleDateString()} /></Form.Item>
             </Card>
             <Divider />
-            <Card title="File" bordered={false}>
-               <Upload.Dragger fileList={fileList} onChange={handleFileChange} beforeUpload={() => false} accept=".pdf" maxCount={1}>
-                  <p className="ant-upload-text">Click or drag PDF file to upload</p>
+            <Card title="Upload GR Document (Optional)" bordered={false}>
+               <Upload.Dragger 
+                  fileList={fileList} 
+                  onChange={handleFileChange} 
+                  beforeUpload={() => false}
+                  accept=".pdf"
+                  maxCount={1}
+                  onRemove={() => setFileList([])}
+                >
+                  <p className="ant-upload-drag-icon"><UploadOutlined /></p>
+                  <p className="ant-upload-text">Click or drag PDF file here (Optional)</p>
                </Upload.Dragger>
             </Card>
             <Divider />
