@@ -1,6 +1,7 @@
 require('dotenv').config();
 const cds = require('@sap/cds');
 const nodemailer = require('nodemailer');
+const { Readable } = require('stream');
 
 module.exports = cds.service.impl(async function() {
     const { Submissions } = this.entities;
@@ -21,7 +22,7 @@ module.exports = cds.service.impl(async function() {
         const {vendorEmail, vendorName } = req.data;
 
         // change it after using BTP link
-        const appUrl = "http://localhost:4004/app/vendor_portal/src/App.jsx";
+        const appUrl = "http://localhost:4004/vendor-portal/index.html";
         const mailOptions = {
             from: `"SAP CAP System" <${gmailUser}>`,
             to: vendorEmail,
@@ -39,6 +40,42 @@ module.exports = cds.service.impl(async function() {
             return "E-maill send successfully!";
         } catch (error) {
             req.error(500, "Failed to send E-Mail: " + error.message);
+        }
+    });
+
+this.on('CREATE', 'Submissions', async (req) => {
+        const content = req.data.content;
+        if (content) {
+            if (content instanceof Readable) {
+                const chunks = [];
+                for await (const chunk of content) { chunks.push(chunk); }
+                req.data.content = Buffer.concat(chunks);
+                console.log("✅ Stream consumed & converted to Buffer. Size:", req.data.content.length);
+            } 
+            else if (typeof content === 'string') {
+                req.data.content = Buffer.from(content, 'base64');
+                console.log("✅ Base64 String converted to Buffer. Size:", req.data.content.length);
+            }
+        }
+        
+        console.log("📝 Executing manual INSERT to DB...");
+
+        await INSERT.into(Submissions).entries(req.data);
+
+        const newID = req.data.ID;
+        console.log("🎉 INSERT successful. ID:", newID);
+        console.log("------------------------------------------------");
+        return req.data; 
+    });
+
+    this.after('READ', 'Submissions', (results) => {
+        const records = Array.isArray(results) ? results : [results];
+
+        for (const each of records) {
+            if (each.content && Buffer.isBuffer(each.content)) {
+                each.content = each.content.toString('base64');
+                console.log(`✅ [DOWNLOAD] Converted Buffer to Base64 for ID: ${each.ID ? each.ID.substring(0,8) : 'unknown'}...`);
+            }
         }
     });
 
