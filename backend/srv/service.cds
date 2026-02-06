@@ -3,8 +3,10 @@ using my.grconfirmation as my from '../db/schema';
 service VendorService {
     // @odata.draft.enabled
     entity Submissions as projection on my.Submissions;
+    entity AccessCodes as projection on my.AccessCodes;
 
-    action sendInvite(vendorEmail: String, vendorName: String) returns String;
+    action sendInvite(vendorEmail: String, vendorName: String, accessCode: String) returns String;
+    action verifyAccessCode(email: String, code: String) returns String;
 }
 
 annotate VendorService.SubmissionItems with @(

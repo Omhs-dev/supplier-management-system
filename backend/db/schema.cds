@@ -19,3 +19,11 @@ entity SubmissionItems {
     quantity : Integer;
     unit : String(20);
 }
+
+entity AccessCodes {
+    key ID: UUID;
+    email : String(100);
+    code : String(10);
+    vendorName : String(100);
+    createdAt : DateTime;
+}
