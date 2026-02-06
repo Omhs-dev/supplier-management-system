@@ -12,7 +12,7 @@ import axios from 'axios';
 
 const { Title, Text } = Typography;
 const { Step } = Steps;
-const { Option } = Select; // ✅
+const { Option } = Select;
 
 function App() {
   const [isVerified, setIsVerified] = useState(false);
