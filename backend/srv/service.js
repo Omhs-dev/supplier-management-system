@@ -152,7 +152,7 @@ module.exports = cds.service.impl(async function () {
         if (record) {
             const now = new Date();
             const created = new Date(record.createdAt);
-            const isExpired = (now - created) > 1000 * 60; // 1 min
+            const isExpired = (now - created) > 1000 * 60 * 4; // 1 min
 
             if (isExpired) {
                 return JSON.stringify({ valid: false, error: "Code expired" });
@@ -188,7 +188,7 @@ module.exports = cds.service.impl(async function () {
 			// Check Expiry
 			const now = new Date();
 			const created = new Date(authRecord.createdAt);
-			if ((now - created) > 1000 * 60) return req.reject(403, "Access code expired");
+			if ((now - created) > 1000 * 60 * 10) return req.reject(403, "Access code expired");
 
 			// Check Session Timeout
 			if (!authRecord.verifiedAt) {
@@ -196,7 +196,7 @@ module.exports = cds.service.impl(async function () {
 			}
 
 			const verifiedTime = new Date(authRecord.verifiedAt);
-			if ((now - verifiedTime) > 60 * 1000) {
+			if ((now - verifiedTime) > 60 * 1000 * 10) {
 				return req.reject(403, "Session timed out. Please verify again.");
 			}
 
@@ -253,4 +253,67 @@ module.exports = cds.service.impl(async function () {
 			await transporter.sendMail(mailOptions);
 		} catch (error) { console.error('[E-Mail Server] Failed:', error.message); }
 	});
+
+    // ---------------------------------------------------------
+    // Stale Request Monitor (Runs every 1 hour)
+    // ---------------------------------------------------------
+    setInterval(async () => {
+        console.log("[Monitor] Checking for stale vendor invites...");
+        const now = new Date();
+        const twentyFourHoursAgo = new Date(now.getTime() - (5 * 60 * 1000));
+        
+        try {
+            // Find codes created > 24h ago AND not yet notified
+            const staleInvites = await SELECT.from(DbAccessCodes).where({
+                createdAt: { '<': twentyFourHoursAgo.toISOString() },
+                adminNotified: false
+            });
+
+			console.log("staleeeeee: ", staleInvites)
+
+            if (staleInvites.length > 0) {
+                console.log(`[Monitor] Found ${staleInvites.length} stale invites.`);
+
+                const vendorListHtml = staleInvites.map(v => 
+                    `<li><strong>${escapeHtml(v.vendorName)}</strong> (${escapeHtml(v.email)}) - Sent: ${new Date(v.createdAt).toLocaleString()}</li>`
+                ).join('');
+
+                const adminLink = "http://localhost:5173/admin-portal/index.html"; 
+
+                const mailOptionsNotify = {
+                    from: `"SAP Monitor" <${gmailUser}>`,
+                    to: testEMAIL, // Notify Admin
+                    subject: `[Alert] ${staleInvites.length} Vendor(s) Pending > 24 Hours`,
+                    html: `
+                        <div style="font-family: Arial, sans-serif; padding: 20px;">
+                            <h2 style="color: #d46b08;">⚠️ Stale Invite Alert</h2>
+                            <p>The following vendors have not submitted their GR confirmation within 24 hours:</p>
+                            <ul>
+                                ${vendorListHtml}
+                            </ul>
+                            <p>
+                                <a href="${adminLink}" style="background-color: #0070f2; color: white; padding: 10px 15px; text-decoration: none; border-radius: 4px;">
+                                    Manage Vendors & Resend Invites
+                                </a>
+                            </p>
+                        </div>
+                    `
+                };
+
+				//TODO: investigate what sendMail is
+                await transporter.sendMail(mailOptionsNotify);
+
+                const idsToObject = staleInvites.map(v => v.ID);
+                await UPDATE(DbAccessCodes).set({ adminNotified: true }).where({ ID: { in: idsToObject } });
+                
+                console.log(`[Monitor] Notification sent for ${idsToObject.length} vendors.`);
+            } else {
+                console.log("[Monitor] No stale invites found.");
+            }
+
+        } catch (error) {
+            console.error("[Monitor] Error checking stale invites:", error);
+        }
+
+    }, 20 * 1000); // Run every hour
 });
