@@ -27,4 +27,5 @@ entity AccessCodes {
     vendorName : String(100);
     createdAt : DateTime;
     verifiedAt : DateTime;
+    visitCount : Integer default 0;
 }

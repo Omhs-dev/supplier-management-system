@@ -142,7 +142,7 @@ function App() {
 					unit: item.unit
 				}))
 			};
-			await axios.post('/odata/v4/vendor/Submissions', payload, {
+			await axios.post('/odata/v4/admin/Submissions', payload, {
 				headers: {
 					'x-vendor-email': verifiedEmail,
 					'x-access-code': verifiedCode
