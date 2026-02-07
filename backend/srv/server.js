@@ -34,7 +34,7 @@ cds.on('bootstrap', (app) => {
             }
 
             await cds.run(UPDATE(AccessCodes).set({ visitCount: (record.visitCount || 0) + 1 }).where({ ID: id }));
-            
+
             // Redirect to the vendor portal
             res.redirect("http://localhost:5174/vendor-portal/index.html");
 

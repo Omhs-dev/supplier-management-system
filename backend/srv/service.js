@@ -14,7 +14,7 @@ const inviteLimiter = new SlidingWindowLimiter();
 const inviteFailures = new FailureBlocker();
 
 function getIp(req) {
-	const r = req._?.req; // express req in CAP
+	const r = req._?.req;
 	return r?.ip || r?.headers?.["x-forwarded-for"]?.split(",")[0]?.trim() || r?.socket?.remoteAddress || "unknown";
 }
 
@@ -27,12 +27,9 @@ function sha256(str) {
 }
 
 module.exports = cds.service.impl(async function () {
-	// Access the Entities from the Service Definition
 	const { Submissions, AccessCodes } = this.entities;
-    // NOTE: If we split services, we might need to access entities via cds.entities('my.grconfirmation') 
-    // to be safe, especially inside shared logic.
     const MyEntities = cds.entities('my.grconfirmation');
-    const DbAccessCodes = MyEntities.AccessCodes; // Use the DB definition directly for internal checks
+    const DbAccessCodes = MyEntities.AccessCodes;
 
 	const gmailUser = process.env.GMAIL_USER;
 	const gmailPass = process.env.GMAIL_PASS;
@@ -67,7 +64,6 @@ module.exports = cds.service.impl(async function () {
 			return reject(req, e.statusCode || 400, e.message);
 		}
 
-		// IMPORTANT: escape user-controlled text before placing into HTML
 		const safeName = escapeHtml(vendorName);
 		const safeCode = escapeHtml(accessCode);
 
