@@ -1,12 +1,12 @@
-import React, { useState } from 'react';
-import { 
-  Card, Button, Form, Input, Upload, Typography, Select,
-  Space, Table, message, Steps, DatePicker, Result, Divider 
+import React, { useState, useEffect } from 'react';
+import {
+	Card, Button, Form, Input, Upload, Typography, Select,
+	Space, Table, message, Steps, DatePicker, Result, Divider
 } from 'antd';
-import { 
-  UploadOutlined, PlusOutlined, DeleteOutlined, 
-  CloudUploadOutlined, SafetyCertificateOutlined, 
-  UserOutlined, LockOutlined, MailOutlined 
+import {
+	UploadOutlined, PlusOutlined, DeleteOutlined,
+	CloudUploadOutlined, SafetyCertificateOutlined,
+	UserOutlined, LockOutlined, MailOutlined
 } from '@ant-design/icons';
 import axios from 'axios';
 
@@ -15,222 +15,236 @@ const { Step } = Steps;
 const { Option } = Select;
 
 function App() {
-  const [isVerified, setIsVerified] = useState(false);
-  const [verifiedVendorName, setVerifiedVendorName] = useState('');
-  // Store credentials for authenticated submission
-  const [verifiedEmail, setVerifiedEmail] = useState('');
-  const [verifiedCode, setVerifiedCode] = useState('');
-  
-  const [currentStep, setCurrentStep] = useState(0);
-  const [fileList, setFileList] = useState([]);
-  const [items, setItems] = useState([
-    { key: Date.now(), goodsName: '', quantity: '', unit: '' }
-  ]);
-  const [uploading, setUploading] = useState(false);
-  const [form] = Form.useForm();
-  const [loginForm] = Form.useForm();
+	const [isVerified, setIsVerified] = useState(false);
+	const [verifiedVendorName, setVerifiedVendorName] = useState('');
+	// Store credentials for authenticated submission
+	const [verifiedEmail, setVerifiedEmail] = useState('');
+	const [verifiedCode, setVerifiedCode] = useState('');
 
-  const handleVerify = async (values) => {
-    const hide = message.loading('Verifying...', 0);
-    try {
-      const res = await axios.post('/odata/v4/vendor/verifyAccessCode', {
-        email: values.email, code: values.code
-      });
+	const [currentStep, setCurrentStep] = useState(0);
+	const [fileList, setFileList] = useState([]);
+	const [items, setItems] = useState([
+		{ key: Date.now(), goodsName: '', quantity: '', unit: '' }
+	]);
+	const [uploading, setUploading] = useState(false);
+	const [form] = Form.useForm();
+	const [loginForm] = Form.useForm();
+  // Session Timer: 15 minutes auto-logout
+	useEffect(() => {
+		let timer;
+		if (isVerified) {
+		timer = setTimeout(() => {
+			setIsVerified(false);
+			setVerifiedEmail('');
+			setVerifiedCode('');
+			setCurrentStep(0);
+			message.warning("Session timed out (15m). Please login again.");
+		}, 1000 * 60 * 2); // 15 minutes
+		}
+		return () => clearTimeout(timer);
+	}, [isVerified]);
+	const handleVerify = async (values) => {
+		const hide = message.loading('Verifying...', 0);
+		try {
+			const res = await axios.post('/odata/v4/vendor/verifyAccessCode', {
+				email: values.email, code: values.code
+			});
 
-      const result = JSON.parse(res.data.value);
+			const result = JSON.parse(res.data.value);
 
-      if (result.valid) {
-        hide();
-        message.success(`Welcome, ${result.vendorName}!`);
-        setVerifiedVendorName(result.vendorName);
-        setVerifiedEmail(values.email);
-        setVerifiedCode(values.code);
-        setIsVerified(true);
-        
-        form.setFieldsValue({ vendorName: result.vendorName });
-      } else {
-        hide();
-        message.error('Verification failed.');
-      }
-    } catch (error) {
-      hide();
-      message.error('System Error');
-    }
-  };
+			if (result.valid) {
+				hide();
+				message.success(`Welcome, ${result.vendorName}!`);
+				setVerifiedVendorName(result.vendorName);
+				setVerifiedEmail(values.email);
+				setVerifiedCode(values.code);
+				setIsVerified(true);
 
-  const handleFileChange = (info) => {
-     let newFileList = [...info.fileList];
-     newFileList = newFileList.slice(-1);
-     if (newFileList.length > 0 && newFileList[0].originFileObj) {
-        const file = newFileList[0].originFileObj;
-        const reader = new FileReader();
-        reader.readAsDataURL(file);
-        reader.onload = () => {
-             const base64Content = reader.result.split(',')[1]; 
-             file.base64Content = base64Content;
-        };
-     }
-     setFileList(newFileList);
-  };
+				form.setFieldsValue({ vendorName: result.vendorName });
+			} else {
+				hide();
+				message.error('Verification failed.');
+			}
+		} catch (error) {
+			hide();
+			message.error('System Error');
+		}
+	};
 
-  const handleAddItem = () => {
-    setItems([...items, { key: Date.now(), goodsName: '', quantity: '', unit: '' }]);
-  };
-  const handleDeleteItem = (key) => {
-    if (items.length <= 1) {
-      const resetItems = items.map(item => {
-        if (item.key === key) {
-           return { ...item, goodsName: '', quantity: '', unit: '' };
-        }
-        return item;
-      });
-      setItems(resetItems);
-      message.info('Cleared all input informations.');
-    } else {
-      setItems(items.filter(item => item.key !== key));
-    }
-  };
-  const handleItemChange = (key, field, value) => {
-    setItems(items.map(item => item.key === key ? { ...item, [field]: value } : item));
-  };
+	const handleFileChange = (info) => {
+		let newFileList = [...info.fileList];
+		newFileList = newFileList.slice(-1);
+		if (newFileList.length > 0 && newFileList[0].originFileObj) {
+			const file = newFileList[0].originFileObj;
+			const reader = new FileReader();
+			reader.readAsDataURL(file);
+			reader.onload = () => {
+				const base64Content = reader.result.split(',')[1];
+				file.base64Content = base64Content;
+			};
+		}
+		setFileList(newFileList);
+	};
 
-  const handleSubmit = async () => {
-      try {
-        const values = await form.validateFields();
+	const handleAddItem = () => {
+		setItems([...items, { key: Date.now(), goodsName: '', quantity: '', unit: '' }]);
+	};
+	const handleDeleteItem = (key) => {
+		if (items.length <= 1) {
+			const resetItems = items.map(item => {
+				if (item.key === key) {
+					return { ...item, goodsName: '', quantity: '', unit: '' };
+				}
+				return item;
+			});
+			setItems(resetItems);
+			message.info('Cleared all input informations.');
+		} else {
+			setItems(items.filter(item => item.key !== key));
+		}
+	};
+	const handleItemChange = (key, field, value) => {
+		setItems(items.map(item => item.key === key ? { ...item, [field]: value } : item));
+	};
 
-        const invalidName = items.filter(item => !item.goodsName || item.goodsName.trim() === '');
-        if (invalidName.length > 0) {
-          return message.error('Goods Name should not be empty.');
-        }
+	const handleSubmit = async () => {
+		try {
+			const values = await form.validateFields();
 
-        const invalidQuantity = items.filter(item => Number(item.quantity) <= 0);
-        if (invalidQuantity.length > 0) {
-          return message.error('Quantity should be greater than 0.');
-        }
-        
-        const invalidUnit = items.filter(item=>!item.unit || item.unit.trim() === '');
-        if (invalidUnit.length > 0) {
-          return message.error('Please choose the Unit.');
-        }
+			const invalidName = items.filter(item => !item.goodsName || item.goodsName.trim() === '');
+			if (invalidName.length > 0) {
+				return message.error('Goods Name should not be empty.');
+			}
 
-        setUploading(true);
-        const hasFile = fileList.length > 0;
-        const file = hasFile ? fileList[0] : null;
-        const payload = {
-            vendorName: verifiedVendorName,
-            submissionDate: new Date().toISOString(),
-            userTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-            fileName: hasFile ? file.name : null,
-            mediaType: hasFile ? (file.type || 'application/pdf') : null,
-            content: hasFile ? file.originFileObj.base64Content : null,
-            items: items.map(item => ({
-                goodsName: item.goodsName,
-                quantity: Number(item.quantity),
-                unit: item.unit
-            }))
-        };
-        await axios.post('/odata/v4/vendor/Submissions', payload, {
-          headers: {
-            'x-vendor-email': verifiedEmail,
-            'x-access-code': verifiedCode
-          }
-        });
-        setCurrentStep(2);
-      } catch (e) { message.error(e.message); } finally { setUploading(false); }
-  };
+			const invalidQuantity = items.filter(item => Number(item.quantity) <= 0);
+			if (invalidQuantity.length > 0) {
+				return message.error('Quantity should be greater than 0.');
+			}
 
-  const columns = [
-    { title: 'Goods Name', dataIndex: 'goodsName', render: (text, record) => <Input value={text} onChange={e => handleItemChange(record.key, 'goodsName', e.target.value)} /> },
-    {title: 'Quantity', 
-      dataIndex: 'quantity', 
-      width: 100, 
-      render: (text, record) => (
-        <Input 
-            type="number" 
-            min={1} 
-            value={text} 
-            onChange={e => handleItemChange(record.key, 'quantity', e.target.value)} 
-        />
-      ) 
-    },
-    { 
-      title: 'Unit', 
-      dataIndex: 'unit', 
-      width: 120, 
-      render: (text, record) => (
-        <Select value={text} style={{ width: '100%' }} onChange={value => handleItemChange(record.key, 'unit', value)}>
-            <Option value="pcs">pcs</Option>
-            <Option value="kg">kg</Option>
-            <Option value="box">box</Option>
-            <Option value="set">set</Option>s
-            <Option value="L">L</Option>
-            <Option value="mL">mL</Option>
-            <Option value="m">m</Option>
-            <Option value="cm">cm</Option>
-        </Select>
-      ) 
-    },
-    { title: 'Action', width: 60, render: (_, record) => <Button danger icon={<DeleteOutlined />} onClick={() => handleDeleteItem(record.key)} /> },
-  ];
+			const invalidUnit = items.filter(item => !item.unit || item.unit.trim() === '');
+			if (invalidUnit.length > 0) {
+				return message.error('Please choose the Unit.');
+			}
 
-  if (!isVerified) {
-     return (
-        <div style={{ height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center', background: '#f0f2f5' }}>
-            <Card style={{ width: 400 }}>
-                <Title level={3} style={{textAlign: 'center'}}>Security Check</Title>
-                <Form form={loginForm} onFinish={handleVerify} layout="vertical">
-                    <Form.Item name="email" rules={[{ required: true }]}><Input prefix={<MailOutlined />} placeholder="Email" /></Form.Item>
-                    <Form.Item name="code" rules={[{ required: true }]}><Input.Password prefix={<LockOutlined />} placeholder="Code" /></Form.Item>
-                    <Button type="primary" htmlType="submit" block>Verify</Button>
-                </Form>
-            </Card>
-        </div>
-     );
-  }
+			setUploading(true);
+			const hasFile = fileList.length > 0;
+			const file = hasFile ? fileList[0] : null;
+			const payload = {
+				vendorName: verifiedVendorName,
+				submissionDate: new Date().toISOString(),
+				userTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+				fileName: hasFile ? file.name : null,
+				mediaType: hasFile ? (file.type || 'application/pdf') : null,
+				content: hasFile ? file.originFileObj.base64Content : null,
+				items: items.map(item => ({
+					goodsName: item.goodsName,
+					quantity: Number(item.quantity),
+					unit: item.unit
+				}))
+			};
+			await axios.post('/odata/v4/vendor/Submissions', payload, {
+				headers: {
+					'x-vendor-email': verifiedEmail,
+					'x-access-code': verifiedCode
+				}
+			});
+			setCurrentStep(2);
+		} catch (e) { message.error(e.message); } finally { setUploading(false); }
+	};
 
-  return (
-    <div style={{ padding: '40px 20px', background: '#f0f2f5', minHeight: '100vh' }}>
-      <Card style={{ maxWidth: 800, margin: '0 auto' }}>
-        <Title level={2} style={{textAlign: 'center'}}>Upload Portal</Title>
-        <Steps current={currentStep} style={{ marginBottom: 40 }}>
-            <Step title="Info" /><Step title="Upload" /><Step title="Done" />
-        </Steps>
+	const columns = [
+		{ title: 'Goods Name', dataIndex: 'goodsName', render: (text, record) => <Input value={text} onChange={e => handleItemChange(record.key, 'goodsName', e.target.value)} /> },
+		{
+			title: 'Quantity',
+			dataIndex: 'quantity',
+			width: 100,
+			render: (text, record) => (
+				<Input
+					type="number"
+					min={1}
+					value={text}
+					onChange={e => handleItemChange(record.key, 'quantity', e.target.value)}
+				/>
+			)
+		},
+		{
+			title: 'Unit',
+			dataIndex: 'unit',
+			width: 120,
+			render: (text, record) => (
+				<Select value={text} style={{ width: '100%' }} onChange={value => handleItemChange(record.key, 'unit', value)}>
+					<Option value="pcs">pcs</Option>
+					<Option value="kg">kg</Option>
+					<Option value="box">box</Option>
+					<Option value="set">set</Option>s
+					<Option value="L">L</Option>
+					<Option value="mL">mL</Option>
+					<Option value="m">m</Option>
+					<Option value="cm">cm</Option>
+				</Select>
+			)
+		},
+		{ title: 'Action', width: 60, render: (_, record) => <Button danger icon={<DeleteOutlined />} onClick={() => handleDeleteItem(record.key)} /> },
+	];
 
-        {currentStep < 2 && (
-          <Form form={form} layout="vertical" initialValues={{ vendorName: verifiedVendorName }}>
-            <Card title="Information" bordered={false}>
-              <Form.Item label="Vendor Name" name="vendorName">
-                <Input disabled />
-              </Form.Item>
-              <Form.Item label="Date"><DatePicker disabled style={{width: '100%'}} placeholder={new Date().toLocaleDateString()} /></Form.Item>
-            </Card>
-            <Divider />
-            <Card title="Upload GR Document (Optional)" bordered={false}>
-               <Upload.Dragger 
-                  fileList={fileList} 
-                  onChange={handleFileChange} 
-                  beforeUpload={() => false}
-                  accept=".pdf"
-                  maxCount={1}
-                  onRemove={() => setFileList([])}
-                >
-                  <p className="ant-upload-drag-icon"><UploadOutlined /></p>
-                  <p className="ant-upload-text">Click or drag PDF file here (Optional)</p>
-               </Upload.Dragger>
-            </Card>
-            <Divider />
-            <Card title="Items" bordered={false} extra={<Button onClick={handleAddItem}>Add</Button>}>
-              <Table dataSource={items} columns={columns} pagination={false} size="small" />
-            </Card>
-            <div style={{ marginTop: 20, textAlign: 'center' }}>
-               <Button type="primary" size="large" onClick={handleSubmit} loading={uploading}>Submit</Button>
-            </div>
-          </Form>
-        )}
-        {currentStep === 2 && <Result status="success" title="Submitted!" />}
-      </Card>
-    </div>
-  );
+	if (!isVerified) {
+		return (
+			<div style={{ height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center', background: '#f0f2f5' }}>
+				<Card style={{ width: 400 }}>
+					<Title level={3} style={{ textAlign: 'center' }}>Security Check</Title>
+					<Form form={loginForm} onFinish={handleVerify} layout="vertical">
+						<Form.Item name="email" rules={[{ required: true }]}><Input prefix={<MailOutlined />} placeholder="Email" /></Form.Item>
+						<Form.Item name="code" rules={[{ required: true }]}><Input.Password prefix={<LockOutlined />} placeholder="Code" /></Form.Item>
+						<Button type="primary" htmlType="submit" block>Verify</Button>
+					</Form>
+				</Card>
+			</div>
+		);
+	}
+
+	return (
+		<div style={{ padding: '40px 20px', background: '#f0f2f5', minHeight: '100vh' }}>
+			<Card style={{ maxWidth: 800, margin: '0 auto' }}>
+				<Title level={2} style={{ textAlign: 'center' }}>Upload Portal</Title>
+				<Steps current={currentStep} style={{ marginBottom: 40 }}>
+					<Step title="Info" /><Step title="Upload" /><Step title="Done" />
+				</Steps>
+
+				{currentStep < 2 && (
+					<Form form={form} layout="vertical" initialValues={{ vendorName: verifiedVendorName }}>
+						<Card title="Information" bordered={false}>
+							<Form.Item label="Vendor Name" name="vendorName">
+								<Input disabled />
+							</Form.Item>
+							<Form.Item label="Date"><DatePicker disabled style={{ width: '100%' }} placeholder={new Date().toLocaleDateString()} /></Form.Item>
+						</Card>
+						<Divider />
+						<Card title="Upload GR Document (Optional)" bordered={false}>
+							<Upload.Dragger
+								fileList={fileList}
+								onChange={handleFileChange}
+								beforeUpload={() => false}
+								accept=".pdf"
+								maxCount={1}
+								onRemove={() => setFileList([])}
+							>
+								<p className="ant-upload-drag-icon"><UploadOutlined /></p>
+								<p className="ant-upload-text">Click or drag PDF file here (Optional)</p>
+							</Upload.Dragger>
+						</Card>
+						<Divider />
+						<Card title="Items" bordered={false} extra={<Button onClick={handleAddItem}>Add</Button>}>
+							<Table dataSource={items} columns={columns} pagination={false} size="small" />
+						</Card>
+						<div style={{ marginTop: 20, textAlign: 'center' }}>
+							<Button type="primary" size="large" onClick={handleSubmit} loading={uploading}>Submit</Button>
+						</div>
+					</Form>
+				)}
+				{currentStep === 2 && <Result status="success" title="Submitted!" />}
+			</Card>
+		</div>
+	);
 }
 
 export default App;

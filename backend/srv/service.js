@@ -156,12 +156,16 @@ module.exports = cds.service.impl(async function () {
             // Check Expiry (24 hours = 86400000 ms)
             const now = new Date();
             const created = new Date(record.createdAt);
-            const isExpired = (now - created) > 24 * 60 * 60 * 1000;
+            // const isExpired = (now - created) > 24 * 60 * 60 * 1000;
+            const isExpired = (now - created) > 1000 * 60;
 
             if (isExpired) {
                 // Return false (silent failure) or specific error
                 return JSON.stringify({ valid: false, error: "Code expired" });
             }
+
+			// // Update verifiedAt timestamp to start the 15-minute session timer
+			// await UPDATE(AccessCodes).set({ verifiedAt: new Date().toISOString() }).where({ ID: record.ID });
 
             // OPTIONAL: One-time use enforcement
             // If you want strict one-time use, delete it now or mark it 'used'
@@ -193,19 +197,23 @@ module.exports = cds.service.impl(async function () {
 
 			if (!authRecord) return req.reject(403, "Invalid credentials or code");
 
-			// Check Expiry
+			// Check Expiry (Total code lifespan 24h)
 			const now = new Date();
 			const created = new Date(authRecord.createdAt);
-			if ((now - created) > 24 * 60 * 60 * 1000) return req.reject(403, "Access code expired");
+			if ((now - created) > 1000 * 60) return req.reject(403, "Access code expired");
 
+			// Check Session Timeout (15 minutes from verification)
+			if (!authRecord.verifiedAt) {
+				return req.reject(403, "Session invalid. Please verify code again.");
+			}
+
+			const verifiedTime = new Date(authRecord.verifiedAt);
+			if ((now - verifiedTime) > 60 * 1000) {
+				return req.reject(403, "Session timed out (15 min limit). Please verify again.");
+			}
 
 			// 2. DATA VALIDATION
-			// Ensure the vendorName matches the one in our DB (prevents spoofing)
-			if (req.data.vendorName !== authRecord.vendorName) {
-				// We can either simple overwrite it, or reject. Overwriting is safer/easier.
-				req.data.vendorName = authRecord.vendorName; 
-			}
-			// Use the validated vendor name from DB
+			// Use the validated vendor name from DB (prevents spoofing)
 			const vendorName = authRecord.vendorName; 
 
 			const cleanedItems = validateItems(req.data.items);
@@ -221,15 +229,10 @@ module.exports = cds.service.impl(async function () {
 			req.data.vendorName = vendorName;
 			req.data.items = cleanedItems;
 
-			if (buffer) {
-				req.data.fileName = fileName;
-				req.data.mediaType = mediaType;
-				req.data.content = buffer; // store as binary
-			} else {
-				req.data.fileName = null;
-				req.data.mediaType = null;
-				req.data.content = null;
-			}
+			// Assign file data (automatically handles nulls if no file)
+			req.data.fileName = fileName;
+			req.data.mediaType = mediaType;
+			req.data.content = buffer; // store as binary (or null)
 
 			// optional: server time authoritative
 			req.data.submissionDate = new Date().toISOString();
@@ -239,9 +242,13 @@ module.exports = cds.service.impl(async function () {
 
 		// then do your insert (as you already do)
 		await INSERT.into(Submissions).entries(req.data);
+
+		// to remove later
+		// One-time use: Delete the access code strictly after successful use
+		await DELETE.from(AccessCodes).where({ email: req.headers['x-vendor-email'] });
+
 		return req.data;
 	});
-
 
 	this.after('READ', 'Submissions', (results) => {
 		const records = Array.isArray(results) ? results : [results];
