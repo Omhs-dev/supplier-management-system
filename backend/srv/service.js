@@ -47,10 +47,7 @@ module.exports = cds.service.impl(async function () {
 	});
 
 	this.on('sendInvite', async (req) => {
-		// let { vendorEmail, vendorName, accessCode } = req.data;
-
 		const ip = getIp(req);
-		console.log("ip: ", ip)
 		const blockedUntil = inviteFailures.isBlocked(`sendInvite:${ip}`);
 		if (blockedUntil) return reject(req, 429, "Too many failed attempts. Try again later.");
 
@@ -58,38 +55,38 @@ module.exports = cds.service.impl(async function () {
 		if (!lim.ok) return reject(req, 429, "Too many requests. Slow down.");
 
 		let vendorEmail, vendorName, accessCode;
-		const appUrl = "http://localhost:5174/vendor-portal/index.html";
-
-		// vendorEmail = vendorEmail ? vendorEmail.trim() : '';
-
-		console.log(`[Security] 1. Processing invite for: '${vendorEmail}'`);
 
 		try {
 			vendorEmail = assertEmail(req.data.vendorEmail);
 			vendorName = assertPlainText(req.data.vendorName, 100, "vendorName");
 			accessCode = assertAccessCode(req.data.accessCode);
+			visitCount = req.data.visitCount;
 		} catch (e) {
-			inviteFailures.noteFailure(`sendInvite:${ip}`, 5, 60_000, 15 * 60_000); // 5 bad/min => 15m block
+			 // 5 bad/min => 15m block
+			inviteFailures.noteFailure(`sendInvite:${ip}`, 5, 60_000, 15 * 60_000);
 			return reject(req, e.statusCode || 400, e.message);
 		}
 
 		// IMPORTANT: escape user-controlled text before placing into HTML
 		const safeName = escapeHtml(vendorName);
-
-		// If you include accessCode in email:
 		const safeCode = escapeHtml(accessCode);
 
 		try {
+            const newID = cds.utils.uuid();
+            const trackingUrl = `http://localhost:4004/public/visit/${newID}`;
+
 			await DELETE.from(DbAccessCodes).where({ email: vendorEmail });
+			await DELETE.from(DbAccessCodes).where({ visitCount: visitCount });
 
 			await INSERT.into(DbAccessCodes).entries({
-				ID: cds.utils.uuid(),
+				ID: newID,
 				email: vendorEmail,
 				code: sha256(accessCode),
 				// in case we want the unhashed code
 				// code: accessCode,
 				vendorName: vendorName,
-				createdAt: new Date().toISOString()
+				createdAt: new Date().toISOString(),
+                visitCount: 0
 			});
 
 			const mailOptionsLink = {
@@ -102,7 +99,7 @@ module.exports = cds.service.impl(async function () {
                         <p>Dear ${safeName},</p>
                         <p>Please click the link below to access the upload portal.</p>
                         <p style="text-align: center; margin: 30px 0;">
-                            <a href="${appUrl}" style="background-color: #0070f2; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; font-weight: bold; font-size: 16px;">
+                            <a href="${trackingUrl}" style="background-color: #0070f2; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; font-weight: bold; font-size: 16px;">
                                 👉 Open Upload Portal
                             </a>
                         </p>
@@ -144,7 +141,6 @@ module.exports = cds.service.impl(async function () {
 
 	this.on('verifyAccessCode', async (req) => {
 		const ip = getIp(req);
-		console.log("acces part IP:", ip)
 
         // 1. Rate Limiting (5 tries per minute)
         const lim = inviteLimiter.allow(`verify:${ip}`, 5, 60_000); 
@@ -158,23 +154,16 @@ module.exports = cds.service.impl(async function () {
     	const record = await SELECT.one.from(DbAccessCodes).where({ email: email, code: hashedCode }); // Match hash
 
         if (record) {
-            // Check Expiry (24 hours = 86400000 ms)
             const now = new Date();
             const created = new Date(record.createdAt);
-            // const isExpired = (now - created) > 24 * 60 * 60 * 1000;
-            const isExpired = (now - created) > 1000 * 60;
+            const isExpired = (now - created) > 1000 * 60; // 1 min
 
             if (isExpired) {
-                // Return false (silent failure) or specific error
                 return JSON.stringify({ valid: false, error: "Code expired" });
             }
 
-			// // Update verifiedAt timestamp to start the 15-minute session timer
+			// Update verifiedAt timestamp to start the 15-minute session timer
 			await UPDATE(DbAccessCodes).set({ verifiedAt: new Date().toISOString() }).where({ ID: record.ID });
-
-            // OPTIONAL: One-time use enforcement
-            // If you want strict one-time use, delete it now or mark it 'used'
-            // await DELETE.from(AccessCodes).where({ ID: record.ID });
 
             return JSON.stringify({ 
                 valid: true, 
@@ -188,8 +177,6 @@ module.exports = cds.service.impl(async function () {
 	this.on("CREATE", "Submissions", async (req) => {
 		console.log("request: ", req)
 		try {
-			// 1. AUTHENTICATION CHECK
-			// We require the frontend to send x-vendor-email and x-access-code headers
 			const authEmail = req.headers['x-vendor-email'];
 			const authCode = req.headers['x-access-code'];
 
@@ -202,28 +189,25 @@ module.exports = cds.service.impl(async function () {
 
 			if (!authRecord) return req.reject(403, "Invalid credentials or code");
 
-			// Check Expiry (Total code lifespan 24h)
+			// Check Expiry
 			const now = new Date();
 			const created = new Date(authRecord.createdAt);
 			if ((now - created) > 1000 * 60) return req.reject(403, "Access code expired");
 
-			// Check Session Timeout (15 minutes from verification)
+			// Check Session Timeout
 			if (!authRecord.verifiedAt) {
 				return req.reject(403, "Session invalid. Please verify code again.");
 			}
 
 			const verifiedTime = new Date(authRecord.verifiedAt);
 			if ((now - verifiedTime) > 60 * 1000) {
-				return req.reject(403, "Session timed out (15 min limit). Please verify again.");
+				return req.reject(403, "Session timed out. Please verify again.");
 			}
 
-			// 2. DATA VALIDATION
-			// Use the validated vendor name from DB (prevents spoofing)
 			const vendorName = authRecord.vendorName; 
-
 			const cleanedItems = validateItems(req.data.items);
 
-			// file checks (server-side)
+			// file checks
 			const { fileName, mediaType, buffer } = assertPdfUpload({
 				fileName: req.data.fileName,
 				mediaType: req.data.mediaType,
@@ -234,21 +218,17 @@ module.exports = cds.service.impl(async function () {
 			req.data.vendorName = vendorName;
 			req.data.items = cleanedItems;
 
-			// Assign file data (automatically handles nulls if no file)
 			req.data.fileName = fileName;
 			req.data.mediaType = mediaType;
-			req.data.content = buffer; // store as binary (or null)
+			req.data.content = buffer;
 
-			// optional: server time authoritative
 			req.data.submissionDate = new Date().toISOString();
 		} catch (e) {
 			return req.reject(e.statusCode || 400, e.message);
 		}
 
-		// then do your insert (as you already do)
 		await INSERT.into(Submissions).entries(req.data);
 
-		// One-time use: Delete the access code strictly after successful use
 		await DELETE.from(DbAccessCodes).where({ email: req.headers['x-vendor-email'] });
 
 		return req.data;
