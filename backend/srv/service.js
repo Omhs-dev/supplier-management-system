@@ -27,7 +27,12 @@ function sha256(str) {
 }
 
 module.exports = cds.service.impl(async function () {
+	// Access the Entities from the Service Definition
 	const { Submissions, AccessCodes } = this.entities;
+    // NOTE: If we split services, we might need to access entities via cds.entities('my.grconfirmation') 
+    // to be safe, especially inside shared logic.
+    const MyEntities = cds.entities('my.grconfirmation');
+    const DbAccessCodes = MyEntities.AccessCodes; // Use the DB definition directly for internal checks
 
 	const gmailUser = process.env.GMAIL_USER;
 	const gmailPass = process.env.GMAIL_PASS;
@@ -75,9 +80,9 @@ module.exports = cds.service.impl(async function () {
 		const safeCode = escapeHtml(accessCode);
 
 		try {
-			await DELETE.from(AccessCodes).where({ email: vendorEmail });
+			await DELETE.from(DbAccessCodes).where({ email: vendorEmail });
 
-			await INSERT.into(AccessCodes).entries({
+			await INSERT.into(DbAccessCodes).entries({
 				ID: cds.utils.uuid(),
 				email: vendorEmail,
 				code: sha256(accessCode),
@@ -150,7 +155,7 @@ module.exports = cds.service.impl(async function () {
 		code = code ? code.trim() : '';
 
 		const hashedCode = sha256(code);
-    	const record = await SELECT.one.from(AccessCodes).where({ email: email, code: hashedCode }); // Match hash
+    	const record = await SELECT.one.from(DbAccessCodes).where({ email: email, code: hashedCode }); // Match hash
 
         if (record) {
             // Check Expiry (24 hours = 86400000 ms)
@@ -165,7 +170,7 @@ module.exports = cds.service.impl(async function () {
             }
 
 			// // Update verifiedAt timestamp to start the 15-minute session timer
-			// await UPDATE(AccessCodes).set({ verifiedAt: new Date().toISOString() }).where({ ID: record.ID });
+			await UPDATE(DbAccessCodes).set({ verifiedAt: new Date().toISOString() }).where({ ID: record.ID });
 
             // OPTIONAL: One-time use enforcement
             // If you want strict one-time use, delete it now or mark it 'used'
@@ -193,7 +198,7 @@ module.exports = cds.service.impl(async function () {
 			}
 
 			const hashedCode = sha256(authCode);
-			const authRecord = await SELECT.one.from(AccessCodes).where({ email: authEmail, code: hashedCode });
+			const authRecord = await SELECT.one.from(DbAccessCodes).where({ email: authEmail, code: hashedCode });
 
 			if (!authRecord) return req.reject(403, "Invalid credentials or code");
 
@@ -243,9 +248,8 @@ module.exports = cds.service.impl(async function () {
 		// then do your insert (as you already do)
 		await INSERT.into(Submissions).entries(req.data);
 
-		// to remove later
 		// One-time use: Delete the access code strictly after successful use
-		await DELETE.from(AccessCodes).where({ email: req.headers['x-vendor-email'] });
+		await DELETE.from(DbAccessCodes).where({ email: req.headers['x-vendor-email'] });
 
 		return req.data;
 	});
