@@ -1,15 +1,31 @@
 using my.grconfirmation as my from '../db/schema';
 
 service VendorService {
-    // @odata.draft.enabled
+    // Only allow CREATE (Insert) for anonymous vendors (who authenticate via headers)
+    // No READ, UPDATE, DELETE allowed via OData URL
+    @readonly: false
+    @insertonly
     entity Submissions as projection on my.Submissions;
-    entity AccessCodes as projection on my.AccessCodes;
+    
+    // AccessCodes should NOT be exposed as an entity set at all to vendors
+    // Logic is handled via actions only
+    // entity AccessCodes as projection on my.AccessCodes;
 
     action sendInvite(vendorEmail: String, vendorName: String, accessCode: String) returns String;
     action verifyAccessCode(email: String, code: String) returns String;
 }
 
-annotate VendorService.SubmissionItems with @(
+/* Admin Service (For Internal Use Only) 
+	Admin can see everything
+*/
+service AdminService {
+    @readonly
+    entity Submissions as projection on my.Submissions;
+    
+    entity AccessCodes as projection on my.AccessCodes;
+}
+
+annotate AdminService.SubmissionItems with @(
     UI.LineItem: [
         { Label: 'Goods Name', Value: goodsName },
         { Label: 'Quantity', Value: quantity },
@@ -17,7 +33,7 @@ annotate VendorService.SubmissionItems with @(
     ]
 );
 
-annotate VendorService.Submissions with @(
+annotate AdminService.Submissions with @(
     UI.LineItem: [
         { Label: 'Vendor', Value: vendorName },
         { Label: 'Submission Date', Value: submissionDate },
