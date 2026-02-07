@@ -26,7 +26,6 @@ function sha256(str) {
 	return crypto.createHash('sha256').update(str).digest('hex'); 
 }
 
-
 module.exports = cds.service.impl(async function () {
 	const { Submissions, AccessCodes } = this.entities;
 
@@ -53,7 +52,6 @@ module.exports = cds.service.impl(async function () {
 		const lim = inviteLimiter.allow(`sendInvite:${ip}`, 10, 60_000); // 10/min per IP
 		if (!lim.ok) return reject(req, 429, "Too many requests. Slow down.");
 
-		
 		let vendorEmail, vendorName, accessCode;
 		const appUrl = "http://localhost:5174/vendor-portal/index.html";
 
@@ -181,7 +179,34 @@ module.exports = cds.service.impl(async function () {
 	this.on("CREATE", "Submissions", async (req) => {
 		console.log("request: ", req)
 		try {
-			const vendorName = assertPlainText(req.data.vendorName, 100, "vendorName");
+			// 1. AUTHENTICATION CHECK
+			// We require the frontend to send x-vendor-email and x-access-code headers
+			const authEmail = req.headers['x-vendor-email'];
+			const authCode = req.headers['x-access-code'];
+
+			if (!authEmail || !authCode) {
+				return req.reject(401, "Missing authentication headers");
+			}
+
+			const hashedCode = sha256(authCode);
+			const authRecord = await SELECT.one.from(AccessCodes).where({ email: authEmail, code: hashedCode });
+
+			if (!authRecord) return req.reject(403, "Invalid credentials or code");
+
+			// Check Expiry
+			const now = new Date();
+			const created = new Date(authRecord.createdAt);
+			if ((now - created) > 24 * 60 * 60 * 1000) return req.reject(403, "Access code expired");
+
+
+			// 2. DATA VALIDATION
+			// Ensure the vendorName matches the one in our DB (prevents spoofing)
+			if (req.data.vendorName !== authRecord.vendorName) {
+				// We can either simple overwrite it, or reject. Overwriting is safer/easier.
+				req.data.vendorName = authRecord.vendorName; 
+			}
+			// Use the validated vendor name from DB
+			const vendorName = authRecord.vendorName; 
 
 			const cleanedItems = validateItems(req.data.items);
 

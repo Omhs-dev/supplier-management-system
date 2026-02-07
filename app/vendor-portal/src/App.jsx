@@ -17,6 +17,10 @@ const { Option } = Select;
 function App() {
   const [isVerified, setIsVerified] = useState(false);
   const [verifiedVendorName, setVerifiedVendorName] = useState('');
+  // Store credentials for authenticated submission
+  const [verifiedEmail, setVerifiedEmail] = useState('');
+  const [verifiedCode, setVerifiedCode] = useState('');
+  
   const [currentStep, setCurrentStep] = useState(0);
   const [fileList, setFileList] = useState([]);
   const [items, setItems] = useState([
@@ -39,6 +43,8 @@ function App() {
         hide();
         message.success(`Welcome, ${result.vendorName}!`);
         setVerifiedVendorName(result.vendorName);
+        setVerifiedEmail(values.email);
+        setVerifiedCode(values.code);
         setIsVerified(true);
         
         form.setFieldsValue({ vendorName: result.vendorName });
@@ -123,7 +129,12 @@ function App() {
                 unit: item.unit
             }))
         };
-        await axios.post('/odata/v4/vendor/Submissions', payload);
+        await axios.post('/odata/v4/vendor/Submissions', payload, {
+          headers: {
+            'x-vendor-email': verifiedEmail,
+            'x-access-code': verifiedCode
+          }
+        });
         setCurrentStep(2);
       } catch (e) { message.error(e.message); } finally { setUploading(false); }
   };
