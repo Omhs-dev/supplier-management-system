@@ -27,7 +27,6 @@ cds.on('bootstrap', (app) => {
                     <html>
                         <body style="font-family: Arial; text-align: center; padding-top: 50px;">
                             <h1 style="color: #0070f2;">Link Expired</h1>
-                            <p>This security link has been clicked the maximum number of times (3).</p>
                             <p>Please request a new Link.</p>
                         </body>
                     </html>
