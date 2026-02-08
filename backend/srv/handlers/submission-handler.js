@@ -4,7 +4,6 @@ const { sha256 } = require("../utils/common");
 const { sendVendorConfirmation, sendAdminNotification } = require("../utils/email");
 
 async function createSubmission(req) {
-    console.log("request: ", req)
     try {
         const authEmail = req.headers['x-vendor-email'];
         const authCode = req.headers['x-access-code'];

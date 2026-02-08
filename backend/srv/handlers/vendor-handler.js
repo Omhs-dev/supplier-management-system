@@ -106,8 +106,6 @@ async function checkStaleInvites() {
             adminNotified: false
         });
 
-        console.log("staleeeeee: ", staleInvites)
-
         if (staleInvites.length > 0) {
             console.log(`[Monitor] Found ${staleInvites.length} stale invites.`);
 
