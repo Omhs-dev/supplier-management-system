@@ -28,4 +28,5 @@ entity AccessCodes {
     createdAt : DateTime;
     verifiedAt : DateTime;
     visitCount : Integer default 0;
+    adminNotified : Boolean default false;
 }

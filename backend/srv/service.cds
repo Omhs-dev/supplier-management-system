@@ -19,7 +19,6 @@ service VendorService {
 	Admin can see everything
 */
 service AdminService {
-    @readonly
     entity Submissions as projection on my.Submissions;
     
     entity AccessCodes as projection on my.AccessCodes;
