@@ -53,10 +53,30 @@ async function createSubmission(req) {
         req.data.content = buffer;
 
         req.data.submissionDate = new Date().toISOString();
+        req.data.status = 'Submitted';
 
-        await INSERT.into(Submissions).entries(req.data);
+        if (authRecord.submissionID) {
+            const { items, ...scalarData } = req.data;
+            
+            await UPDATE(Submissions)
+                .set(scalarData)
+                .where({ ID: authRecord.submissionID });
+            
+            if (items && items.length > 0) {
+                 const SubmissionItems = cds.entities('my.grconfirmation').SubmissionItems;
+                 const itemsToInsert = items.map(item => ({
+                     ...item,
+                     ID: cds.utils.uuid(),
+                     parent_ID: authRecord.submissionID
+                 }));
+                 await INSERT.into(SubmissionItems).entries(itemsToInsert);
+            }
 
-        // Send Confirmation Email to Vendor
+            req.data.ID = authRecord.submissionID;
+        } else {
+            await INSERT.into(Submissions).entries(req.data);
+        }
+
         const vendorEmail = req.headers['x-vendor-email'];
         if (vendorEmail) {
             try {

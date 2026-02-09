@@ -1,4 +1,5 @@
 // srv/server.js
+require('dotenv').config();
 const cds = require('@sap/cds');
 const express = require('express');
 
@@ -35,7 +36,12 @@ cds.on('bootstrap', (app) => {
 
             await cds.run(UPDATE(AccessCodes).set({ visitCount: (record.visitCount || 0) + 1 }).where({ ID: id }));
 
-            // Redirect to the vendor portal
+            // Check if link expired
+            if ((record.visitCount || 0) + 1 >= 3 && record.submissionID) {
+                const { Submissions } = cds.entities('my.grconfirmation');
+                // Only mark as Expired if it hasn't been submitted yet (still 'Sent')
+                await cds.run(UPDATE(Submissions).set({ status: 'Expired' }).where({ ID: record.submissionID, status: 'Sent' }));
+            }
             res.redirect("http://localhost:5174/vendor-portal/index.html");
 
         } catch (err) {

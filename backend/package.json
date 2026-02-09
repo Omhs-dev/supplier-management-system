@@ -4,8 +4,9 @@
   "description": "A simple CAP project.",
   "dependencies": {
     "@sap/cds": "^9",
+    "dotenv": "^17.2.4",
     "express": "^4",
-    "nodemailer": "^8.0.0"
+    "nodemailer": "^8.0.1"
   },
   "devDependencies": {
     "@cap-js/sqlite": "^2"

@@ -33,11 +33,27 @@ async function sendInvite(req) {
 
     try {
         const DbAccessCodes = cds.entities('my.grconfirmation').AccessCodes;
+        const Submissions = cds.entities('my.grconfirmation').Submissions;
         const newID = cds.utils.uuid();
+        const submissionID = cds.utils.uuid();
         const trackingUrl = `http://localhost:4004/public/visit/${newID}`;
+
+        const oldCodes = await SELECT.from(DbAccessCodes).where({ email: vendorEmail });
+        for (const old of oldCodes) {
+            if (old.submissionID) {
+                await DELETE.from(Submissions).where({ ID: old.submissionID, status: 'Sent' });
+            }
+        }
 
         await DELETE.from(DbAccessCodes).where({ email: vendorEmail });
         await DELETE.from(DbAccessCodes).where({ visitCount: visitCount });
+
+        await INSERT.into(Submissions).entries({
+            ID: submissionID,
+            vendorName: vendorName,
+            submissionDate: new Date().toISOString(),
+            status: 'Sent'
+        });
 
         await INSERT.into(DbAccessCodes).entries({
             ID: newID,
@@ -45,7 +61,8 @@ async function sendInvite(req) {
             code: sha256(accessCode),
             vendorName: vendorName,
             createdAt: new Date().toISOString(),
-            visitCount: 0
+            visitCount: 0,
+            submissionID: submissionID
         });
 
         await sendInviteEmails(vendorEmail, safeName, safeCode, trackingUrl);
