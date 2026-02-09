@@ -150,7 +150,17 @@ function App() {
 	];
 
 	const submissionColumns = [
-		{ title: 'Status', key: 'status', width: 100, render: () => <Tag color="green">SUBMITTED</Tag> },
+		{ 
+			title: 'Status', key: 'status', width: 120, dataIndex: 'status', 
+			render: (status) => {
+				const s = status ? status.toUpperCase() : 'SUBMITTED';
+				let color = 'green';
+				if (s === 'SENT') color = 'processing';
+				if (s === 'EXPIRED') color = 'error';
+				if (s === 'PENDING') color = 'default';
+				return <Tag color={color}>{s}</Tag>;
+			} 
+		},
 		{ title: 'Vendor', dataIndex: 'vendorName', key: 'vendorName', width: 150 },
 		{ title: 'Received Time', dataIndex: 'submissionDate', key: 'submissionDate', width: 200, render: (text) => <span style={{ color: '#888' }}>{new Date(text).toLocaleString()}</span> },
 		{
