@@ -93,7 +93,7 @@ TEST_EMAIL=test-recipient@example.com
     cd backend
     cds watch
     ```
-    The server typically runs on `http://localhost:4004`.
+    The server typically runs on `http://localhost:4004`
 
 2.  **Start the Admin Portal**
     In a new terminal:
@@ -101,7 +101,7 @@ TEST_EMAIL=test-recipient@example.com
     cd app/admin-portal
     npm run dev
     ```
-    Access at `http://localhost:5173` (port may vary).
+    Access at `http://localhost:5173`
 
 3.  **Start the Vendor Portal**
     In a new terminal:
@@ -109,7 +109,7 @@ TEST_EMAIL=test-recipient@example.com
     cd app/vendor-portal
     npm run dev
     ```
-    Access at `http://localhost:5174`.
+    Access at `http://localhost:5174`
 
 ## 🔄 Usage Flow
 

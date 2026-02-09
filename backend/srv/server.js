@@ -39,7 +39,6 @@ cds.on('bootstrap', (app) => {
             // Check if link expired
             if ((record.visitCount || 0) + 1 >= 3 && record.submissionID) {
                 const { Submissions } = cds.entities('my.grconfirmation');
-                // Only mark as Expired if it hasn't been submitted yet (still 'Sent')
                 await cds.run(UPDATE(Submissions).set({ status: 'Expired' }).where({ ID: record.submissionID, status: 'Sent' }));
             }
             res.redirect("http://localhost:5174/vendor-portal/index.html");
