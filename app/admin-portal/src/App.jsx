@@ -151,14 +151,15 @@ function App() {
 
 	const submissionColumns = [
 		{ 
-			title: 'Status', key: 'status', width: 120, dataIndex: 'status', 
+			title: 'Status', key: 'status', width: 140, dataIndex: 'status', 
 			render: (status) => {
 				const s = status ? status.toUpperCase() : 'SUBMITTED';
-				let color = 'green';
-				if (s === 'SENT') color = 'processing';
-				if (s === 'EXPIRED') color = 'error';
-				if (s === 'PENDING') color = 'default';
-				return <Tag color={color}>{s}</Tag>;
+				if (s === 'SENT') return <Tag color="processing">WAITING</Tag>;
+				if (s === 'PENDING') return <Tag color="default">PENDING</Tag>;
+				if (s === 'EXPIRED_LIMIT') return <Tag color="orange">LINK EXPIRED</Tag>;
+				if (s === 'EXPIRED_BLOCK') return <Tag color="red">PWD LOCKED</Tag>;
+				if (s === 'EXPIRED') return <Tag color="error">EXPIRED</Tag>;
+				return <Tag color="green">SUBMITTED</Tag>;
 			} 
 		},
 		{ title: 'Vendor', dataIndex: 'vendorName', key: 'vendorName', width: 150 },
@@ -187,7 +188,6 @@ function App() {
 			<Card style={{ width: '95%', maxWidth: '1100px', borderRadius: '12px', height: '90vh', display: 'flex', flexDirection: 'column', background: 'rgba(255, 255, 255, 0.95)', boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1)' }} styles={{ body: { flex: 1, overflow: 'auto' } }}>
 				<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
 					<Title level={3} style={{ margin: 0, color: '#1890ff' }}>Supplier Management</Title>
-					<Button type="text" danger>Logout</Button>
 				</div>
 
 				<Tabs activeKey={activeTab} onChange={setActiveTab} type="card" size="large" items={[

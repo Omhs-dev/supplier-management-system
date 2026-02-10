@@ -57,6 +57,7 @@ This application streamlines the process of requesting and collecting GR documen
 ## ⚙️ Setup & Installation
 
 ### Prerequisites
+
 *   Node.js (LTS version recommended)
 *   [@sap/cds-dk](https://cap.cloud.sap/docs/get-started/) installed globally (`npm i -g @sap/cds-dk`)
 

@@ -16,8 +16,8 @@ const { Option } = Select;
 
 function App() {
 	const [isVerified, setIsVerified] = useState(false);
+	const [isLocked, setIsLocked] = useState(false);
 	const [verifiedVendorName, setVerifiedVendorName] = useState('');
-	// Store credentials for authenticated submission
 	const [verifiedEmail, setVerifiedEmail] = useState('');
 	const [verifiedCode, setVerifiedCode] = useState('');
 
@@ -29,7 +29,6 @@ function App() {
 	const [uploading, setUploading] = useState(false);
 	const [form] = Form.useForm();
 	const [loginForm] = Form.useForm();
-  // Session Timer: 15 minutes auto-logout
 	useEffect(() => {
 		let timer;
 		if (isVerified) {
@@ -39,7 +38,7 @@ function App() {
 			setVerifiedCode('');
 			setCurrentStep(0);
 			message.warning("Session timed out (15m). Please login again.");
-		}, 1000 * 60 * 2); // 15 minutes
+		}, 1000 * 60 * 2);
 		}
 		return () => clearTimeout(timer);
 	}, [isVerified]);
@@ -63,7 +62,10 @@ function App() {
 				form.setFieldsValue({ vendorName: result.vendorName });
 			} else {
 				hide();
-				message.error('Verification failed.');
+				if (result.status === 'LOCKED') {
+					setIsLocked(true);
+				}
+				message.error(result.error || 'Verification failed.');
 			}
 		} catch (error) {
 			hide();
@@ -186,6 +188,20 @@ function App() {
 		},
 		{ title: 'Action', width: 60, render: (_, record) => <Button danger icon={<DeleteOutlined />} onClick={() => handleDeleteItem(record.key)} /> },
 	];
+
+	if (isLocked) {
+		return (
+			<div style={{ height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center', background: '#f0f2f5' }}>
+				<Card style={{ width: 400, textAlign: 'center', borderColor: '#ff4d4f' }}>
+					<LockOutlined style={{ fontSize: 48, color: '#ff4d4f', marginBottom: 20 }} />
+					<Title level={3} style={{ color: '#ff4d4f' }}>Access Locked</Title>
+					<Text type="secondary">Maximum password attempts exceeded.</Text>
+					<br />
+					<Text>Please contact support to request a new link.</Text>
+				</Card>
+			</div>
+		);
+	}
 
 	if (!isVerified) {
 		return (
