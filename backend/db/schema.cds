@@ -31,3 +31,9 @@ entity AccessCodes {
     adminNotified : Boolean default false;
     submissionID : UUID;
 }
+
+entity Vendors {
+    key ID : UUID;
+    name : String(100);
+    email : String(100);
+}

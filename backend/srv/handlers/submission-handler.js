@@ -63,13 +63,13 @@ async function createSubmission(req) {
                 .where({ ID: authRecord.submissionID });
             
             if (items && items.length > 0) {
-                 const SubmissionItems = cds.entities('my.grconfirmation').SubmissionItems;
-                 const itemsToInsert = items.map(item => ({
-                     ...item,
-                     ID: cds.utils.uuid(),
-                     parent_ID: authRecord.submissionID
-                 }));
-                 await INSERT.into(SubmissionItems).entries(itemsToInsert);
+                const SubmissionItems = cds.entities('my.grconfirmation').SubmissionItems;
+                const itemsToInsert = items.map(item => ({
+                    ...item,
+                    ID: cds.utils.uuid(),
+                    parent_ID: authRecord.submissionID
+                }));
+                await INSERT.into(SubmissionItems).entries(itemsToInsert);
             }
 
             req.data.ID = authRecord.submissionID;

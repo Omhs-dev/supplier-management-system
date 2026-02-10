@@ -92,7 +92,7 @@ async function verifyAccessCode(req) {
     if (record) {
         const now = new Date();
         const created = new Date(record.createdAt);
-        const isExpired = (now - created) > 1000 * 60 * 4; // 1 min (though comment says 1 min, code says 4?) - kept logic as is
+        const isExpired = (now - created) > 1000 * 60 * 4;
 
         if (isExpired) {
             return JSON.stringify({ valid: false, error: "Code expired" });
@@ -113,8 +113,8 @@ async function verifyAccessCode(req) {
 async function checkStaleInvites() {
     console.log("[Monitor] Checking for stale vendor invites...");
     const now = new Date();
-    const twentyFourHoursAgo = new Date(now.getTime() - (5 * 60 * 1000)); // Logic in original was 5 mins (24h ??) kept per original
-    
+    const twentyFourHoursAgo = new Date(now.getTime() - (5 * 60 * 1000));
+
     try {
         const DbAccessCodes = cds.entities('my.grconfirmation').AccessCodes;
         // Find codes created > 24h ago AND not yet notified
@@ -141,14 +141,13 @@ async function checkStaleInvites() {
         } else {
             console.log("[Monitor] No stale invites found.");
         }
-
     } catch (error) {
         console.error("[Monitor] Error checking stale invites:", error);
     }
 }
 
 module.exports = {
-   sendInvite,
-   verifyAccessCode,
-   checkStaleInvites
+	sendInvite,
+	verifyAccessCode,
+	checkStaleInvites
 };

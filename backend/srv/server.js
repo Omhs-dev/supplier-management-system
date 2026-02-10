@@ -13,7 +13,6 @@ cds.on('bootstrap', (app) => {
         try {
             const { id } = req.params;
             const { AccessCodes } = cds.entities('my.grconfirmation');
-            
 
             const record = await cds.run(SELECT.one.from(AccessCodes).where({ ID: id }));
 
@@ -22,7 +21,7 @@ cds.on('bootstrap', (app) => {
                 return res.status(404).send("Link invalid or expired.");
             }
 
-			// console.log("visit counted 1: ", record.visitCount)
+			// check if Link clicked more than 3 times
             if (record.visitCount >= 3) {
                 return res.status(403).send(`
                     <html>
@@ -42,7 +41,6 @@ cds.on('bootstrap', (app) => {
                 await cds.run(UPDATE(Submissions).set({ status: 'Expired' }).where({ ID: record.submissionID, status: 'Sent' }));
             }
             res.redirect("http://localhost:5174/vendor-portal/index.html");
-
         } catch (err) {
             console.error("Visit tracking error:", err);
             res.status(500).send("System Error");
