@@ -1,0 +1,5 @@
+1. add Schwarz logo
+2. change the email text and title.
+3. add import and export buttons.
+4. add edit button.
+5. background pic.

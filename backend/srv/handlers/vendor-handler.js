@@ -77,7 +77,6 @@ async function sendInvite(req) {
 async function verifyAccessCode(req) {
     const ip = getIp(req);
 
-    // 1. Rate Limiting (5 tries per minute)
     const lim = inviteLimiter.allow(`verify:${ip}`, 5, 60_000); 
     if (!lim.ok) return reject(req, 429, "Too many attempts. Please wait.");
     
@@ -85,20 +84,30 @@ async function verifyAccessCode(req) {
     email = email ? email.trim() : '';
     code = code ? code.trim() : '';
 
-    const hashedCode = sha256(code);
     const DbAccessCodes = cds.entities('my.grconfirmation').AccessCodes;
-    const record = await SELECT.one.from(DbAccessCodes).where({ email: email, code: hashedCode }); // Match hash
+    const DbSubmissions = cds.entities('my.grconfirmation').Submissions;
 
-    if (record) {
+    const record = await SELECT.one.from(DbAccessCodes).where({ email: email });
+
+    if (!record) {
+        return JSON.stringify({ valid: false, error: "Invalid Email or Code" });
+    }
+
+    if ((record.failedAttempts || 0) >= 3) {
+        return JSON.stringify({ valid: false, error: "Access locked due to too many failed attempts." });
+    }
+
+    const hashedCode = sha256(code);
+
+    if (record.code === hashedCode) {
         const now = new Date();
         const created = new Date(record.createdAt);
-        const isExpired = (now - created) > 1000 * 60 * 4;
+        const isExpired = (now - created) > 1000 * 60 * 4; 
 
         if (isExpired) {
             return JSON.stringify({ valid: false, error: "Code expired" });
         }
 
-        // Update verifiedAt timestamp to start the 15-minute session timer
         await UPDATE(DbAccessCodes).set({ verifiedAt: new Date().toISOString() }).where({ ID: record.ID });
 
         return JSON.stringify({ 
@@ -106,7 +115,19 @@ async function verifyAccessCode(req) {
             vendorName: record.vendorName 
         });
     } else {
-        return JSON.stringify({ valid: false });
+        // Failure case - Increment attempts
+        const newCount = (record.failedAttempts || 0) + 1;
+        await UPDATE(DbAccessCodes).set({ failedAttempts: newCount }).where({ ID: record.ID });
+
+        if (newCount >= 3) {
+             // Lock associated submission
+            if (record.submissionID) {
+                await UPDATE(DbSubmissions).set({ status: 'Expired_Block' }).where({ ID: record.submissionID, status: 'Sent' });
+            }
+            return JSON.stringify({ valid: false, error: "Maximum attempts reached. Link invalid.", status: "LOCKED" });
+        }
+
+        return JSON.stringify({ valid: false, error: "Invalid Code" });
     }
 }
 
