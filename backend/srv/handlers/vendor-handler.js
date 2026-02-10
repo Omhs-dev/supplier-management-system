@@ -121,10 +121,10 @@ async function verifyAccessCode(req) {
 
         if (newCount >= 3) {
              // Lock associated submission
-             if (record.submissionID) {
-                 await UPDATE(DbSubmissions).set({ status: 'Expired_Block' }).where({ ID: record.submissionID, status: 'Sent' });
-             }
-             return JSON.stringify({ valid: false, error: "Maximum attempts reached. Link invalid.", status: "LOCKED" });
+            if (record.submissionID) {
+                await UPDATE(DbSubmissions).set({ status: 'Expired_Block' }).where({ ID: record.submissionID, status: 'Sent' });
+            }
+            return JSON.stringify({ valid: false, error: "Maximum attempts reached. Link invalid.", status: "LOCKED" });
         }
 
         return JSON.stringify({ valid: false, error: "Invalid Code" });
@@ -134,8 +134,8 @@ async function verifyAccessCode(req) {
 async function checkStaleInvites() {
     console.log("[Monitor] Checking for stale vendor invites...");
     const now = new Date();
-    const twentyFourHoursAgo = new Date(now.getTime() - (5 * 60 * 1000)); // Logic in original was 5 mins (24h ??) kept per original
-    
+    const twentyFourHoursAgo = new Date(now.getTime() - (5 * 60 * 1000));
+
     try {
         const DbAccessCodes = cds.entities('my.grconfirmation').AccessCodes;
         // Find codes created > 24h ago AND not yet notified
@@ -162,14 +162,13 @@ async function checkStaleInvites() {
         } else {
             console.log("[Monitor] No stale invites found.");
         }
-
     } catch (error) {
         console.error("[Monitor] Error checking stale invites:", error);
     }
 }
 
 module.exports = {
-   sendInvite,
-   verifyAccessCode,
-   checkStaleInvites
+	sendInvite,
+	verifyAccessCode,
+	checkStaleInvites
 };

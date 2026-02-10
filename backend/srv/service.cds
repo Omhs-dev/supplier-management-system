@@ -20,6 +20,7 @@ service VendorService {
 */
 service AdminService {
     entity Submissions as projection on my.Submissions;
+    entity Vendors as projection on my.Vendors;
     
     entity AccessCodes as projection on my.AccessCodes;
 }

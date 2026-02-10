@@ -9,10 +9,10 @@ import {
 	UnorderedListOutlined, DownloadOutlined, ReloadOutlined, KeyOutlined
 } from '@ant-design/icons';
 import axios from 'axios';
+import { v4 as uuid } from "uuid";
 import { Divider } from 'antd';
 
 const { Title, Text, Paragraph } = Typography;
-const testEMAIL = import.meta.env.VITE_TEST_EMAIL;
 
 function App() {
 	const [activeTab, setActiveTab] = useState('1');
@@ -32,15 +32,28 @@ function App() {
 	const [sendingEmail, setSendingEmail] = useState(false);
 
 	useEffect(() => {
-		setVendors([
-			{ key: '1', name: 'Fruit GmbH', email: testEMAIL },
-			{ key: '2', name: 'Vegetable KG', email: testEMAIL },
-		]);
+		fetchVendors();
 		fetchSubmissions(true);
 
 		const intervalId = setInterval(() => { fetchSubmissions(false); }, 10000);
 		return () => clearInterval(intervalId);
 	}, []);
+
+	const fetchVendors = async () => {
+		try {
+			const res = await axios.get('/odata/v4/admin/Vendors');
+
+			const mappedVendors = res.data.value.map(v => ({
+				key: v.ID,
+				name: v.name,
+				email: v.email
+			}));
+			setVendors(mappedVendors);
+		} catch (error) {
+			console.error("Error fetching vendors:", error);
+			message.error('Failed to load vendors');
+		}
+	};
 
 	const generateRandomPassword = () => {
 		const chars = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -51,11 +64,25 @@ function App() {
 		return pass;
 	};
 
-	const handleAddVendor = () => {
+	const handleAddVendor = async () => {
 		if (!inputName || !inputEmail) return message.warning('Please enter both Name and Email!');
-		setVendors([...vendors, { key: Date.now().toString(), name: inputName, email: inputEmail }]);
-		setInputName(''); setInputEmail('');
-		message.success('Vendor added!');
+
+		const newId = uuid();
+		try {
+			await axios.post('/odata/v4/admin/Vendors', {
+				ID: newId,
+				name: inputName,
+				email: inputEmail,
+			});
+
+			setVendors([...vendors, { key: newId, name: inputName, email: inputEmail }]);
+			setInputName('');
+			setInputEmail('');
+			message.success('Vendor added!');
+		} catch (error) {
+			console.error("Error adding vendor:", error);
+			message.error('Failed to add vendor');
+		}
 	};
 
 	const handlePreSend = (record) => {
@@ -84,7 +111,16 @@ function App() {
 		}
 	};
 
-	const handleDeleteVendor = (key) => setVendors(vendors.filter(item => item.key !== key));
+	const handleDeleteVendor = async (key) => {
+		try {
+			await axios.delete(`/odata/v4/admin/Vendors(${key})`);
+			setVendors(prevVendors => prevVendors.filter(item => item.key !== key));
+			message.success('Vendor deleted successfully');
+		} catch (error) {
+			console.error("Error deleting vendor:", error);
+			message.error('Failed to delete vendor');
+		}
+	};
 
 	const fetchSubmissions = async (isInitialLoad = false) => {
 		if (isInitialLoad) setLoadingSubmissions(true);
