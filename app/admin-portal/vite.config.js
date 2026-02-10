@@ -3,14 +3,24 @@ import react from '@vitejs/plugin-react'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
-  server: {
-    proxy: {
-      '/odata': {
-        target: 'http://localhost:4004',
-        changeOrigin: true,
-        secure: false
-      }
-    }
-  }
+	plugins: [react()],
+	server: {
+		proxy: {
+			'/odata': {
+				target: 'http://localhost:4004',
+				changeOrigin: true,
+				secure: false
+			},
+			'/export-vendors': {
+				target: 'http://localhost:4004',
+				changeOrigin: true,
+				secure: false
+			},
+			'/import-vendors': {
+				target: 'http://localhost:4004',
+				changeOrigin: true,
+				secure: false
+			}
+		}
+	}
 })

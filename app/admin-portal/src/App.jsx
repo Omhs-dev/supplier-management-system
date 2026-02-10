@@ -6,7 +6,8 @@ import {
 import {
 	SendOutlined, UserOutlined, PlusOutlined, MailOutlined,
 	DeleteOutlined, EyeOutlined, FilePdfOutlined,
-	UnorderedListOutlined, DownloadOutlined, ReloadOutlined, KeyOutlined
+	UnorderedListOutlined, DownloadOutlined, ReloadOutlined, KeyOutlined,
+	ExportOutlined, ImportOutlined, UploadOutlined
 } from '@ant-design/icons';
 import axios from 'axios';
 import { v4 as uuid } from "uuid";
@@ -30,6 +31,50 @@ function App() {
 	const [previewData, setPreviewData] = useState(null);
 	const [generatedPass, setGeneratedPass] = useState('');
 	const [sendingEmail, setSendingEmail] = useState(false);
+
+	const [exportModalVisible, setExportModalVisible] = useState(false);
+	const [exportPassword, setExportPassword] = useState('');
+	
+	const handleExport = async () => {
+		if (!exportPassword) return message.warning("Password required!");
+		try {
+			const res = await axios.post('/export-vendors', { password: exportPassword }, { responseType: 'blob' });
+			const url = window.URL.createObjectURL(new Blob([res.data]));
+			const link = document.createElement('a');
+			link.href = url;
+			link.setAttribute('download', 'vendors_encrypted.7z');
+			document.body.appendChild(link);
+			link.click();
+			document.body.removeChild(link);
+			setExportModalVisible(false);
+			setExportPassword('');
+			message.success("Export successful!");
+		} catch (e) {
+			message.error("Export failed.");
+		}
+	};
+
+	const handleImport = async (e) => {
+		const file = e.target.files[0];
+		if (!file) return;
+
+		const formData = new FormData();
+		formData.append('file', file);
+
+		const hide = message.loading("Importing...", 0);
+		try {
+			await axios.post('/import-vendors', formData, {
+				headers: { 'Content-Type': 'multipart/form-data' }
+			});
+			hide();
+			message.success("Import successful!");
+			fetchVendors();
+		} catch (err) {
+			hide();
+			message.error("Import failed.");
+		}
+		e.target.value = null; // reset input
+	};
 
 	useEffect(() => {
 		fetchVendors();
@@ -232,12 +277,19 @@ function App() {
 						children: (
 							<>
 								<div style={{ background: '#fff', padding: '16px', marginBottom: '20px', border: '1px solid #eee', borderRadius: 8 }}>
-									<Space>
-										<span style={{ fontWeight: 'bold' }}>Add Vendor:</span>
-										<Input placeholder="Name" prefix={<UserOutlined />} value={inputName} onChange={(e) => setInputName(e.target.value)} style={{ width: 180 }} />
-										<Input placeholder="Email" prefix={<MailOutlined />} value={inputEmail} onChange={(e) => setInputEmail(e.target.value)} style={{ width: 220 }} />
-										<Button type="primary" icon={<PlusOutlined />} onClick={handleAddVendor}>Add</Button>
-									</Space>
+									<div style={{display: 'flex', justifyContent: 'space-between'}}>
+										<Space>
+											<span style={{ fontWeight: 'bold' }}>Add Vendor:</span>
+											<Input placeholder="Name" prefix={<UserOutlined />} value={inputName} onChange={(e) => setInputName(e.target.value)} style={{ width: 180 }} />
+											<Input placeholder="Email" prefix={<MailOutlined />} value={inputEmail} onChange={(e) => setInputEmail(e.target.value)} style={{ width: 220 }} />
+											<Button type="primary" icon={<PlusOutlined />} onClick={handleAddVendor}>Add</Button>
+										</Space>
+										<Space>
+											<Button icon={<ExportOutlined />} onClick={() => setExportModalVisible(true)}>Export Encrypted</Button>
+											<Button icon={<ImportOutlined />} onClick={() => document.getElementById('importInput').click()}>Import CSV</Button>
+											<input id="importInput" type="file" accept=".csv" style={{ display: 'none' }} onChange={handleImport} />
+										</Space>
+									</div>
 								</div>
 								<Table columns={vendorColumns} dataSource={vendors} pagination={false} rowKey="key" />
 							</>
@@ -412,6 +464,21 @@ function App() {
 					) : (
 						<div style={{ textAlign: 'center', padding: 20 }}>Loading details...</div>
 					)}
+				</Modal>
+
+				<Modal
+					title="Export Encrypted Vendors"
+					open={exportModalVisible}
+					onCancel={() => setExportModalVisible(false)}
+					onOk={handleExport}
+					okText="Export & Download"
+				>
+					<Alert type="info" showIcon message="File will be encrypted with 7-Zip (AES-256)." style={{marginBottom: 15}} />
+					<Input.Password 
+						placeholder="Enter encryption password" 
+						value={exportPassword}
+						onChange={e => setExportPassword(e.target.value)}
+					/>
 				</Modal>
 
 			</Card>
