@@ -72,12 +72,12 @@ modules:
       requires:
         - name: admin-portal
           artifacts:
-            - dist.zip
-          target-path: resources/admin-portal/
+            - admin-portal.zip
+          target-path: resources/
         - name: supplier-portal
           artifacts:
-            - dist.zip
-          target-path: resources/supplier-portal/
+            - supplier-portal.zip
+          target-path: resources/
 
   - name: admin-portal
     type: html5
@@ -88,7 +88,7 @@ modules:
         - npm install
         - npm run build
         - mkdir -p dist/zip
-        - zip -r dist/zip/dist.zip dist
+        - bash -c "cd dist && zip -r ../dist/zip/admin-portal.zip ."
       supported-platforms: []
       build-result: dist/zip
 
@@ -101,7 +101,7 @@ modules:
         - npm install
         - npm run build
         - mkdir -p dist/zip
-        - zip -r dist/zip/dist.zip dist
+        - bash -c "cd dist && zip -r ../dist/zip/supplier-portal.zip ."
       supported-platforms: []
       build-result: dist/zip
 
