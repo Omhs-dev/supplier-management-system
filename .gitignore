@@ -41,5 +41,5 @@ resources/
 
 mta-op-*/
 db.sqlite*
-db.sqlite-shm
-db.sqlite-wal
+*.sqlite-shm
+*.sqlite-wal
