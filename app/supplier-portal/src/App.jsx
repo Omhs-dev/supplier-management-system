@@ -70,6 +70,7 @@ function App() {
 			}
 		} catch (error) {
 			hide();
+			console.log("Error: ", error.message)
 			message.error('System Error');
 		}
 	};
@@ -112,8 +113,6 @@ function App() {
 
 	const handleSubmit = async () => {
 		try {
-			const values = await form.validateFields();
-
 			const invalidName = items.filter(item => !item.goodsName || item.goodsName.trim() === '');
 			if (invalidName.length > 0) {
 				return message.error('Goods Name should not be empty.');
@@ -237,6 +236,10 @@ function App() {
 							<Form.Item label="Date"><DatePicker disabled style={{ width: '100%' }} placeholder={new Date().toLocaleDateString()} /></Form.Item>
 						</Card>
 						<Divider />
+						<Card title="Items" bordered={false} extra={<Button onClick={handleAddItem}>Add</Button>}>
+							<Table dataSource={items} columns={columns} pagination={false} size="small" />
+						</Card>
+						<Divider />
 						<Card title="Upload Document (Optional)" bordered={false}>
 							<Upload.Dragger
 								fileList={fileList}
@@ -249,10 +252,6 @@ function App() {
 								<p className="ant-upload-drag-icon"><UploadOutlined /></p>
 								<p className="ant-upload-text">Click or drag PDF file here (Optional)</p>
 							</Upload.Dragger>
-						</Card>
-						<Divider />
-						<Card title="Items" bordered={false} extra={<Button onClick={handleAddItem}>Add</Button>}>
-							<Table dataSource={items} columns={columns} pagination={false} size="small" />
 						</Card>
 						<div style={{ marginTop: 20, textAlign: 'center' }}>
 							<Button type="primary" size="large" onClick={handleSubmit} loading={uploading}>Submit</Button>

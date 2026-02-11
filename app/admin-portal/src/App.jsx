@@ -54,6 +54,7 @@ function App() {
 			setExportPassword('');
 			message.success("Export successful!");
 		} catch (e) {
+			console.log("Error: ", e.message)
 			message.error("Export failed.");
 		}
 	};
@@ -75,6 +76,7 @@ function App() {
 			fetchSuppliers();
 		} catch (err) {
 			hide();
+			console.log("Error: ", err.message)
 			message.error("Import failed.");
 		}
 		e.target.value = null; // reset input
@@ -248,9 +250,10 @@ function App() {
 			message.success("Download finished!");
 		} catch (e) {
 			hideLoading();
+			console.log("Error: ", e.message)
 			message.error("Download failed.");
 		}
-	};
+	}
 
 	const supplierColumns = [
 		{ title: 'Supplier Name', dataIndex: 'name', key: 'name', render: text => <><UserOutlined /> {text}</> },
@@ -267,8 +270,8 @@ function App() {
 	];
 
 	const submissionColumns = [
-		{ 
-			title: 'Status', key: 'status', width: 140, dataIndex: 'status', 
+		{
+			title: 'Status', key: 'status', width: 140, dataIndex: 'status',
 			render: (status) => {
 				const s = status ? status.toUpperCase() : 'SUBMITTED';
 				if (s === 'SENT') return <Tag color="processing">WAITING</Tag>;
@@ -277,7 +280,7 @@ function App() {
 				if (s === 'EXPIRED_BLOCK') return <Tag color="red">PWD LOCKED</Tag>;
 				if (s === 'EXPIRED') return <Tag color="error">EXPIRED</Tag>;
 				return <Tag color="green">SUBMITTED</Tag>;
-			} 
+			}
 		},
 		{ title: 'Supplier', dataIndex: 'supplierName', key: 'supplierName', width: 150 },
 		{ title: 'Received Time', dataIndex: 'submissionDate', key: 'submissionDate', width: 200, render: (text) => <span style={{ color: '#888' }}>{new Date(text).toLocaleString()}</span> },
@@ -508,9 +511,9 @@ function App() {
 					onOk={handleExport}
 					okText="Export & Download"
 				>
-					<Alert type="info" showIcon message="File will be encrypted with 7-Zip (AES-256)." style={{marginBottom: 15}} />
-					<Input.Password 
-						placeholder="Enter encryption password" 
+					<Alert type="info" showIcon message="File will be encrypted with 7-Zip (AES-256)." style={{ marginBottom: 15 }} />
+					<Input.Password
+						placeholder="Enter encryption password"
 						value={exportPassword}
 						onChange={e => setExportPassword(e.target.value)}
 					/>
