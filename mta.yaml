@@ -62,18 +62,48 @@ modules:
 
   - name: Schwarz-Supplier-Management-System-app-deployer
     type: com.sap.application.content
-    path: gen
+    path: .
     requires:
-      - name: Schwarz-Supplier-Management-System-auth
-      - name: srv-api
       - name: Schwarz-Supplier-Management-System-html5-repo-host
         parameters:
           content-target: true
-          config:
-            HTML5Runtime_enabled: true
     build-parameters:
-      build-result: app/
+      build-result: resources
       requires:
+        - name: admin-portal
+          artifacts:
+            - dist.zip
+          target-path: resources/admin-portal/
+        - name: supplier-portal
+          artifacts:
+            - dist.zip
+          target-path: resources/supplier-portal/
+
+  - name: admin-portal
+    type: html5
+    path: app/admin-portal
+    build-parameters:
+      builder: custom
+      commands:
+        - npm install
+        - npm run build
+        - mkdir dist/zip
+        - cd dist && zip -r dist.zip .
+      supported-platforms: []
+      build-result: dist
+
+  - name: supplier-portal
+    type: html5
+    path: app/supplier-portal
+    build-parameters:
+      builder: custom
+      commands:
+        - npm install
+        - npm run build
+        - mkdir dist/zip
+        - cd dist && zip -r dist.zip .
+      supported-platforms: []
+      build-result: dist
 
 
 resources:
