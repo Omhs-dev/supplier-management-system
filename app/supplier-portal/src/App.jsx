@@ -18,7 +18,7 @@ const { Option } = Select;
 function App() {
 	const [isVerified, setIsVerified] = useState(false);
 	const [isLocked, setIsLocked] = useState(false);
-	const [verifiedVendorName, setVerifiedVendorName] = useState('');
+	const [verifiedSupplierName, setVerifiedSupplierName] = useState('');
 	const [verifiedEmail, setVerifiedEmail] = useState('');
 	const [verifiedCode, setVerifiedCode] = useState('');
 
@@ -46,7 +46,7 @@ function App() {
 	const handleVerify = async (values) => {
 		const hide = message.loading('Verifying...', 0);
 		try {
-			const res = await axios.post('/odata/v4/vendor/verifyAccessCode', {
+			const res = await axios.post('/odata/v4/supplier/verifyAccessCode', {
 				email: values.email, code: values.code
 			});
 
@@ -54,13 +54,13 @@ function App() {
 
 			if (result.valid) {
 				hide();
-				message.success(`Welcome, ${result.vendorName}!`);
-				setVerifiedVendorName(result.vendorName);
+				message.success(`Welcome, ${result.supplierName}!`);
+				setVerifiedSupplierName(result.supplierName);
 				setVerifiedEmail(values.email);
 				setVerifiedCode(values.code);
 				setIsVerified(true);
 
-				form.setFieldsValue({ vendorName: result.vendorName });
+				form.setFieldsValue({ supplierName: result.supplierName });
 			} else {
 				hide();
 				if (result.status === 'LOCKED') {
@@ -133,7 +133,7 @@ function App() {
 			const hasFile = fileList.length > 0;
 			const file = hasFile ? fileList[0] : null;
 			const payload = {
-				vendorName: verifiedVendorName,
+				supplierName: verifiedSupplierName,
 				submissionDate: new Date().toISOString(),
 				userTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
 				fileName: hasFile ? file.name : null,
@@ -146,9 +146,9 @@ function App() {
 					unit: item.unit
 				}))
 			};
-			await axios.post('/odata/v4/admin/Submissions', payload, {
+			await axios.post('/odata/v4/supplier/Submissions', payload, {
 				headers: {
-					'x-vendor-email': verifiedEmail,
+					'x-supplier-email': verifiedEmail,
 					'x-access-code': verifiedCode
 				}
 			});
@@ -229,15 +229,15 @@ function App() {
 				</Steps>
 
 				{currentStep < 2 && (
-					<Form form={form} layout="vertical" initialValues={{ vendorName: verifiedVendorName }}>
+					<Form form={form} layout="vertical" initialValues={{ supplierName: verifiedSupplierName }}>
 						<Card title="Information" bordered={false}>
-							<Form.Item label="Vendor Name" name="vendorName">
+							<Form.Item label="Supplier Name" name="supplierName">
 								<Input disabled />
 							</Form.Item>
 							<Form.Item label="Date"><DatePicker disabled style={{ width: '100%' }} placeholder={new Date().toLocaleDateString()} /></Form.Item>
 						</Card>
 						<Divider />
-						<Card title="Upload GR Document (Optional)" bordered={false}>
+						<Card title="Upload Document (Optional)" bordered={false}>
 							<Upload.Dragger
 								fileList={fileList}
 								onChange={handleFileChange}

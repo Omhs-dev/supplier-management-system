@@ -1,10 +1,10 @@
 require('dotenv').config();
 const cds = require('@sap/cds');
-const { sendInvite, verifyAccessCode, checkStaleInvites } = require('./handlers/vendor-handler');
+const { sendInvite, verifyAccessCode, checkStaleInvites } = require('./handlers/supplier-handler');
 const { createSubmission, formatSubmission, notifySubmission } = require('./handlers/submission-handler');
 
 module.exports = cds.service.impl(async function () {
-    // Vendor Service Actions
+    // Supplier Service Actions
 this.on('sendInvite', sendInvite);
 this.on('verifyAccessCode', verifyAccessCode);
 

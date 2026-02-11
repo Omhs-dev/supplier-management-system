@@ -17,7 +17,7 @@ const { Title, Text, Paragraph } = Typography;
 
 function App() {
 	const [activeTab, setActiveTab] = useState('1');
-	const [vendors, setVendors] = useState([]);
+	const [suppliers, setSuppliers] = useState([]);
 	const [inputName, setInputName] = useState('');
 	const [inputEmail, setInputEmail] = useState('');
 
@@ -38,11 +38,11 @@ function App() {
 	const handleExport = async () => {
 		if (!exportPassword) return message.warning("Password required!");
 		try {
-			const res = await axios.post('/export-vendors', { password: exportPassword }, { responseType: 'blob' });
+			const res = await axios.post('/export-suppliers', { password: exportPassword }, { responseType: 'blob' });
 			const url = window.URL.createObjectURL(new Blob([res.data]));
 			const link = document.createElement('a');
 			link.href = url;
-			link.setAttribute('download', 'vendors_encrypted.7z');
+			link.setAttribute('download', 'suppliers_encrypted.7z');
 			document.body.appendChild(link);
 			link.click();
 			document.body.removeChild(link);
@@ -63,7 +63,7 @@ function App() {
 
 		const hide = message.loading("Importing...", 0);
 		try {
-			await axios.post('/import-vendors', formData, {
+			await axios.post('/import-suppliers', formData, {
 				headers: { 'Content-Type': 'multipart/form-data' }
 			});
 			hide();
@@ -77,26 +77,26 @@ function App() {
 	};
 
 	useEffect(() => {
-		fetchVendors();
+		fetchSuppliers();
 		fetchSubmissions(true);
 
 		const intervalId = setInterval(() => { fetchSubmissions(false); }, 10000);
 		return () => clearInterval(intervalId);
 	}, []);
 
-	const fetchVendors = async () => {
+	const fetchSuppliers = async () => {
 		try {
-			const res = await axios.get('/odata/v4/admin/Vendors');
+			const res = await axios.get('/odata/v4/admin/Suppliers');
 
-			const mappedVendors = res.data.value.map(v => ({
+			const mappedSuppliers = res.data.value.map(v => ({
 				key: v.ID,
 				name: v.name,
 				email: v.email
 			}));
-			setVendors(mappedVendors);
+			setSuppliers(mappedSuppliers);
 		} catch (error) {
-			console.error("Error fetching vendors:", error);
-			message.error('Failed to load vendors');
+			console.error("Error fetching suppliers:", error);
+			message.error('Failed to load suppliers');
 		}
 	};
 
@@ -114,7 +114,7 @@ function App() {
 
 		const newId = uuid();
 		try {
-			await axios.post('/odata/v4/admin/Vendors', {
+			await axios.post('/odata/v4/admin/Suppliers', {
 				ID: newId,
 				name: inputName,
 				email: inputEmail,
@@ -140,9 +140,9 @@ function App() {
 	const handleConfirmSend = async () => {
 		setSendingEmail(true);
 		try {
-			await axios.post('/odata/v4/vendor/sendInvite', {
-				vendorEmail: previewData.email,
-				vendorName: previewData.name,
+			await axios.post('/odata/v4/supplier/sendInvite', {
+				supplierEmail: previewData.email,
+				supplierName: previewData.name,
 				accessCode: generatedPass
 			});
 			message.success('Email sent successfully!');
@@ -158,7 +158,7 @@ function App() {
 
 	const handleDeleteVendor = async (key) => {
 		try {
-			await axios.delete(`/odata/v4/admin/Vendors(${key})`);
+			await axios.delete(`/odata/v4/admin/Suppliers(${key})`);
 			setVendors(prevVendors => prevVendors.filter(item => item.key !== key));
 			message.success('Vendor deleted successfully');
 		} catch (error) {
@@ -218,7 +218,7 @@ function App() {
 	};
 
 	const vendorColumns = [
-		{ title: 'Vendor Name', dataIndex: 'name', key: 'name', render: text => <><UserOutlined /> {text}</> },
+		{ title: 'Supplier Name', dataIndex: 'name', key: 'name', render: text => <><UserOutlined /> {text}</> },
 		{ title: 'E-Mail', dataIndex: 'email', key: 'email' },
 		{
 			title: 'Action', key: 'action', render: (_, record) => (
@@ -243,7 +243,7 @@ function App() {
 				return <Tag color="green">SUBMITTED</Tag>;
 			} 
 		},
-		{ title: 'Vendor', dataIndex: 'vendorName', key: 'vendorName', width: 150 },
+		{ title: 'Supplier', dataIndex: 'supplierName', key: 'supplierName', width: 150 },
 		{ title: 'Received Time', dataIndex: 'submissionDate', key: 'submissionDate', width: 200, render: (text) => <span style={{ color: '#888' }}>{new Date(text).toLocaleString()}</span> },
 		{
 			title: 'Document', key: 'file', width: 120, align: 'center', render: (_, r) => r.fileName ? (
@@ -279,7 +279,7 @@ function App() {
 								<div style={{ background: '#fff', padding: '16px', marginBottom: '20px', border: '1px solid #eee', borderRadius: 8 }}>
 									<div style={{display: 'flex', justifyContent: 'space-between'}}>
 										<Space>
-											<span style={{ fontWeight: 'bold' }}>Add Vendor:</span>
+											<span style={{ fontWeight: 'bold' }}>Add Supplier:</span>
 											<Input placeholder="Name" prefix={<UserOutlined />} value={inputName} onChange={(e) => setInputName(e.target.value)} style={{ width: 180 }} />
 											<Input placeholder="Email" prefix={<MailOutlined />} value={inputEmail} onChange={(e) => setInputEmail(e.target.value)} style={{ width: 220 }} />
 											<Button type="primary" icon={<PlusOutlined />} onClick={handleAddVendor}>Add</Button>
@@ -365,12 +365,12 @@ function App() {
 									<Tag color="blue" style={{ fontWeight: 'bold' }}>Email 1</Tag> <Text type="secondary">(Contains Link)</Text>
 									<div style={{ marginTop: 8 }}>
 										<Text strong>Subject: </Text>
-										<Text>[Step 1/2] Action Required: Upload GR Confirmation</Text>
+										<Text>[Step 1/2] Action Required: Upload SMS Data</Text>
 									</div>
 								</div>
 
 								<div style={{ background: 'white', padding: 20 }}>
-									<Title level={4} style={{ color: '#0070f2', marginTop: 0 }}>GR Confirmation Request</Title>
+									<Title level={4} style={{ color: '#0070f2', marginTop: 0 }}>Supplier Upload Request</Title>
 									<Paragraph>Dear {previewData.name},</Paragraph>
 									<Paragraph>Please click the link below to access the upload portal.</Paragraph>
 
@@ -403,7 +403,7 @@ function App() {
 								<div style={{ background: 'white', padding: 20 }}>
 									<Title level={4} style={{ color: '#333', marginTop: 0 }}>Security Access Code</Title>
 									<Paragraph>Dear {previewData.name},</Paragraph>
-									<Paragraph>Please use the following code to access the GR Upload Portal (link sent in previous email):</Paragraph>
+									<Paragraph>Please use the following code to access the Upload Portal (link sent in previous email):</Paragraph>
 
 									<div style={{
 										background: '#f4f4f4', padding: 15, borderRadius: 5, margin: '20px 0',
@@ -439,7 +439,7 @@ function App() {
 					{currentDetail ? (
 						<div>
 							<Descriptions size="small" column={2} bordered>
-								<Descriptions.Item label="Vendor">{currentDetail.vendorName}</Descriptions.Item>
+								<Descriptions.Item label="Supplier">{currentDetail.supplierName}</Descriptions.Item>
 								<Descriptions.Item label="Time">{new Date(currentDetail.submissionDate).toLocaleString()}</Descriptions.Item>
 								<Descriptions.Item label="File Name">
 									{currentDetail.fileName || "No Attachment"}
@@ -467,7 +467,7 @@ function App() {
 				</Modal>
 
 				<Modal
-					title="Export Encrypted Vendors"
+					title="Export Encrypted Suppliers"
 					open={exportModalVisible}
 					onCancel={() => setExportModalVisible(false)}
 					onOk={handleExport}

@@ -15,11 +15,11 @@ async function sendInvite(req) {
     const lim = inviteLimiter.allow(`sendInvite:${ip}`, 10, 60_000); // 10/min per IP
     if (!lim.ok) return reject(req, 429, "Too many requests. Slow down.");
 
-    let vendorEmail, vendorName, accessCode, visitCount;
+    let supplierEmail, supplierName, accessCode, visitCount;
 
     try {
-        vendorEmail = assertEmail(req.data.vendorEmail);
-        vendorName = assertPlainText(req.data.vendorName, 100, "vendorName");
+        supplierEmail = assertEmail(req.data.supplierEmail);
+        supplierName = assertPlainText(req.data.supplierName, 100, "supplierName");
         accessCode = assertAccessCode(req.data.accessCode);
         visitCount = req.data.visitCount;
     } catch (e) {
@@ -28,49 +28,49 @@ async function sendInvite(req) {
         return reject(req, e.statusCode || 400, e.message);
     }
 
-    const safeName = escapeHtml(vendorName);
+    const safeName = escapeHtml(supplierName);
     const safeCode = escapeHtml(accessCode);
 
     try {
-        const DbAccessCodes = cds.entities('my.grconfirmation').AccessCodes;
-        const Submissions = cds.entities('my.grconfirmation').Submissions;
+        const DbAccessCodes = cds.entities('my.sms').AccessCodes;
+        const Submissions = cds.entities('my.sms').Submissions;
         const newID = cds.utils.uuid();
         const submissionID = cds.utils.uuid();
         const trackingUrl = `http://localhost:4004/public/visit/${newID}`;
 
-        const oldCodes = await SELECT.from(DbAccessCodes).where({ email: vendorEmail });
+        const oldCodes = await SELECT.from(DbAccessCodes).where({ email: supplierEmail });
         for (const old of oldCodes) {
             if (old.submissionID) {
                 await DELETE.from(Submissions).where({ ID: old.submissionID, status: 'Sent' });
             }
         }
 
-        await DELETE.from(DbAccessCodes).where({ email: vendorEmail });
+        await DELETE.from(DbAccessCodes).where({ email: supplierEmail });
         await DELETE.from(DbAccessCodes).where({ visitCount: visitCount });
 
         await INSERT.into(Submissions).entries({
             ID: submissionID,
-            vendorName: vendorName,
+            supplierName: supplierName,
             submissionDate: new Date().toISOString(),
             status: 'Sent'
         });
 
         await INSERT.into(DbAccessCodes).entries({
             ID: newID,
-            email: vendorEmail,
+            email: supplierEmail,
             code: sha256(accessCode),
-            vendorName: vendorName,
+            supplierName: supplierName,
             createdAt: new Date().toISOString(),
             visitCount: 0,
             submissionID: submissionID
         });
 
-        await sendInviteEmails(vendorEmail, safeName, safeCode, trackingUrl);
+        await sendInviteEmails(supplierEmail, safeName, safeCode, trackingUrl);
         return "Two emails sent & Old codes invalidated!";
 
     } catch (error) {
         console.error("❌ SendInvite Error:", error);
-        req.error(500, "Failed to send E-Mails: " + error.message);
+        req.error(500, "Failure: " + error.message);
     }
 }
 
@@ -84,8 +84,8 @@ async function verifyAccessCode(req) {
     email = email ? email.trim() : '';
     code = code ? code.trim() : '';
 
-    const DbAccessCodes = cds.entities('my.grconfirmation').AccessCodes;
-    const DbSubmissions = cds.entities('my.grconfirmation').Submissions;
+    const DbAccessCodes = cds.entities('my.sms').AccessCodes;
+    const DbSubmissions = cds.entities('my.sms').Submissions;
 
     const record = await SELECT.one.from(DbAccessCodes).where({ email: email });
 

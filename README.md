@@ -1,25 +1,25 @@
-# GR Confirmation Information System
+# Schwarz Supplier Management System
 
-A secure, automated system for managing Goods Receipt (GR) confirmations between Admins and Vendors. Built with **SAP Cloud Application Programming Model (CAP)** and **React**.
+A secure, automated system for managing Supplier data confirmations between Admins and Suppliers. Built with **SAP Cloud Application Programming Model (CAP)** and **React**.
 
 ## 🚀 Overview
 
-This application streamlines the process of requesting and collecting GR documents from vendors. It consists of three main components:
+This application streamlines the process of requesting and collecting data documents from suppliers. It consists of three main components:
 
 1.  **Backend (CAP/Node.js)**: Handles business logic, email notifications, security (rate limiting, access codes), and database operations.
-2.  **Admin Portal (React)**: Allows internal staff to manage vendors, send invites, and track submission statuses.
-3.  **Vendor Portal (React)**: A secure, external-facing interface for vendors to upload their confirmation documents.
+2.  **Admin Portal (React)**: Allows internal staff to manage suppliers, send invites, and track submission statuses.
+3.  **Supplier Portal (React)**: A secure, external-facing interface for suppliers to upload their confirmation documents.
 
 ## ✨ Features
 
 ### 🛡️ Security
-*   **Secure Access**: Vendors access the portal via a unique, time-sensitive link and a separate 6-character access code sent via email.
+*   **Secure Access**: Suppliers access the portal via a unique, time-sensitive link and a separate 6-character access code sent via email.
 *   **Abuse Prevention**: Implements rate limiting and failure blocking by IP to prevent brute-force attacks.
 *   **Link Expiry**: Access links expire after 3 visits or upon successful submission.
 *   **Data Validation**: Strict input validation for emails, content types (PDF only), and file sizes.
 
 ### 👤 Admin Portal
-*   **Vendor Management**: Add and manage vendor contact lists.
+*   **Supplier Management**: Add and manage supplier contact lists.
 *   **One-Click Invites**: Send secure upload invitations via email (triggered via Gmail SMTP).
 *   **Live Tracking**: Real-time status updates:
     *   🔵 **SENT**: Invite sent, waiting for vendor.

@@ -20,7 +20,7 @@ cds.on('bootstrap', (app) => {
     app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
     // --- IMPORT CSV ---
-    app.post('/import-vendors', upload.single('file'), async (req, res) => {
+    app.post('/import-suppliers', upload.single('file'), async (req, res) => {
         try {
             if (!req.file) return res.status(400).send('No file uploaded');
 
@@ -29,7 +29,7 @@ cds.on('bootstrap', (app) => {
                 .pipe(csvParse())
                 .on('data', (data) => results.push(data))
                 .on('end', async () => {
-                    const { Vendors } = cds.entities('my.grconfirmation');
+                    const { Suppliers } = cds.entities('my.sms');
                     
                     try {
                         // Assuming CSV headers: ID,name,email
@@ -43,11 +43,11 @@ cds.on('bootstrap', (app) => {
                                 if (row.name && row.email) {
                                     const id = row.ID || uuidv4();
                                     // Basic UPSERT check
-                                    const exists = await tx.run(SELECT.one.from(Vendors).where({ID: id}));
+                                    const exists = await tx.run(SELECT.one.from(Suppliers).where({ID: id}));
                                     if(exists) {
-                                        await tx.run(UPDATE(Vendors).set({name: row.name, email: row.email}).where({ID: id}));
+                                        await tx.run(UPDATE(Suppliers).set({name: row.name, email: row.email}).where({ID: id}));
                                     } else {
-                                        await tx.run(INSERT.into(Vendors).entries({
+                                        await tx.run(INSERT.into(Suppliers).entries({
                                             ID: id,
                                             name: row.name,
                                             email: row.email

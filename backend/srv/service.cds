@@ -1,6 +1,6 @@
-using my.grconfirmation as my from '../db/schema';
+using my.sms as my from '../db/schema';
 
-service VendorService {
+service SupplierService {
     // Only allow CREATE (Insert) for anonymous vendors (who authenticate via headers)
     // No READ, UPDATE, DELETE allowed via OData URL
     @readonly: false
@@ -11,7 +11,7 @@ service VendorService {
     // Logic is handled via actions only
     // entity AccessCodes as projection on my.AccessCodes;
 
-    action sendInvite(vendorEmail: String, vendorName: String, accessCode: String) returns String;
+    action sendInvite(supplierEmail: String, supplierName: String, accessCode: String) returns String;
     action verifyAccessCode(email: String, code: String) returns String;
 }
 
@@ -20,7 +20,7 @@ service VendorService {
 */
 service AdminService {
     entity Submissions as projection on my.Submissions;
-    entity Vendors as projection on my.Vendors;
+    entity Suppliers as projection on my.Suppliers;
     
     entity AccessCodes as projection on my.AccessCodes;
 }
@@ -35,7 +35,7 @@ annotate AdminService.SubmissionItems with @(
 
 annotate AdminService.Submissions with @(
     UI.LineItem: [
-        { Label: 'Vendor', Value: vendorName },
+        { Label: 'Supplier', Value: supplierName },
         { Label: 'Submission Date', Value: submissionDate },
         { Label: 'Status', Value: status }
     ],
@@ -55,7 +55,7 @@ annotate AdminService.Submissions with @(
     ],
     UI.FieldGroup #MainInfo: {
         Data : [
-            { Value: vendorName },
+            { Value: supplierName },
             { Value: submissionDate },
             { Value: status }
         ]

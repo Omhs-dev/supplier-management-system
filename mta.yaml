@@ -1,5 +1,5 @@
 _schema-version: 3.3.0
-ID: GR_information_system
+ID: Schwarz-Supplier-Management-System
 version: 1.0.0
 description: "A simple CAP project."
 parameters:
@@ -12,7 +12,7 @@ build-parameters:
         - npm ci
         - npx cds build --production
 modules:
-  - name: GR_information_system-srv
+  - name: Schwarz-Supplier-Management-System-srv
     type: nodejs
     path: gen/srv
     parameters:
@@ -25,20 +25,20 @@ modules:
         properties:
           srv-url: ${default-url}
     requires:
-      - name: GR_information_system-auth
-      - name: GR_information_system-db
-      - name: GR_information_system-postgres
-      - name: GR_information_system-destination
+      - name: Schwarz-Supplier-Management-System-auth
+      - name: Schwarz-Supplier-Management-System-db
+      - name: Schwarz-Supplier-Management-System-postgres
+      - name: Schwarz-Supplier-Management-System-destination
 
-  - name: GR_information_system-db-deployer
+  - name: Schwarz-Supplier-Management-System-db-deployer
     type: hdb
     path: gen/db
     parameters:
       buildpack: nodejs_buildpack
     requires:
-      - name: GR_information_system-db
+      - name: Schwarz-Supplier-Management-System-db
 
-  - name: GR_information_system-postgres-deployer
+  - name: Schwarz-Supplier-Management-System-postgres-deployer
     type: nodejs
     path: gen/pg
     parameters:
@@ -49,8 +49,8 @@ modules:
         - name: deploy-to-postgresql
           command: npm start
     requires:
-      - name: GR_information_system-postgres
-  - name: GR_information_system
+      - name: Schwarz-Supplier-Management-System-postgres
+  - name: Schwarz-Supplier-Management-System-router
     type: approuter.nodejs
     path: app/router
     parameters:
@@ -64,22 +64,22 @@ modules:
           name: srv-api # must be used in xs-app.json as well
           url: ~{srv-url}
           forwardAuthToken: true
-      - name: GR_information_system-auth
-      - name: GR_information_system-destination
-      - name: GR_information_system-html5-runtime
+      - name: Schwarz-Supplier-Management-System-auth
+      - name: Schwarz-Supplier-Management-System-destination
+      - name: Schwarz-Supplier-Management-System-html5-runtime
     provides:
       - name: app-api
         properties:
           app-protocol: ${protocol}
           app-uri: ${default-uri}
 
-  - name: GR_information_system-app-deployer
+  - name: Schwarz-Supplier-Management-System-app-deployer
     type: com.sap.application.content
     path: gen
     requires:
-      - name: GR_information_system-auth
+      - name: Schwarz-Supplier-Management-System-auth
       - name: srv-api
-      - name: GR_information_system-html5-repo-host
+      - name: Schwarz-Supplier-Management-System-html5-repo-host
         parameters:
           content-target: true
           config:
@@ -90,14 +90,14 @@ modules:
 
 
 resources:
-  - name: GR_information_system-auth
+  - name: Schwarz-Supplier-Management-System-auth
     type: org.cloudfoundry.managed-service
     parameters:
       service: xsuaa
       service-plan: application
       path: ./xs-security.json
       config:
-        xsappname: GR_information_system-${org}-${space}
+        xsappname: Schwarz-Supplier-Management-System-${org}-${space}
         tenant-mode: dedicated
         oauth2-configuration:
           credential-types:
@@ -107,28 +107,28 @@ resources:
             - https://*~{app-api/app-uri}/**
     requires:
       - name: app-api
-  - name: GR_information_system-db
+  - name: Schwarz-Supplier-Management-System-db
     type: com.sap.xs.hdi-container
     parameters:
       service: hana
       service-plan: hdi-shared
-  - name: GR_information_system-postgres
+  - name: Schwarz-Supplier-Management-System-postgres
     type: org.cloudfoundry.managed-service
     parameters:
       service: postgresql-db
       service-plan: development
-  - name: GR_information_system-destination
+  - name: Schwarz-Supplier-Management-System-destination
     type: org.cloudfoundry.managed-service
     parameters:
       service: destination
       service-plan: lite
 
-  - name: GR_information_system-html5-repo-host
+  - name: Schwarz-Supplier-Management-System-html5-repo-host
     type: org.cloudfoundry.managed-service
     parameters:
       service: html5-apps-repo
       service-plan: app-host
-  - name: GR_information_system-html5-runtime
+  - name: Schwarz-Supplier-Management-System-html5-runtime
     type: org.cloudfoundry.managed-service
     parameters:
       service: html5-apps-repo

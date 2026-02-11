@@ -27,14 +27,14 @@ async function sendMail(options) {
     }
 }
 
-async function sendInviteEmails(vendorEmail, safeName, safeCode, trackingUrl) {
+async function sendInviteEmails(supplierEmail, safeName, safeCode, trackingUrl) {
     const mailOptionsLink = {
         from: `"SAP CAP System" <${gmailUser}>`,
-        to: vendorEmail,
-        subject: `[Step 1/2] Action Required: Upload GR Confirmation`,
+        to: supplierEmail,
+        subject: `[Step 1/2] Action Required: Upload SMS Data`,
         html: `
             <div style="font-family: Arial, sans-serif; padding: 20px; color: #333;">
-                <h2 style="color: #0070f2;">GR Confirmation Request</h2>
+                <h2 style="color: #0070f2;">Supplier Upload Request</h2>
                 <p>Dear ${safeName},</p>
                 <p>Please click the link below to access the upload portal.</p>
                 <p style="text-align: center; margin: 30px 0;">
@@ -52,13 +52,13 @@ async function sendInviteEmails(vendorEmail, safeName, safeCode, trackingUrl) {
 
     const mailOptionsCode = {
         from: `"SAP CAP Security" <${gmailUser}>`,
-        to: vendorEmail,
+        to: supplierEmail,
         subject: `[Step 2/2] Your Security Access Code`,
         html: `
             <div style="font-family: Arial, sans-serif; padding: 20px; color: #333;">
                 <h3 style="color: #333;">Security Access Code</h3>
                 <p>Dear ${safeName},</p>
-                <p>Please use the following code to access the GR Upload Portal (link sent in previous email):</p>
+                <p>Please use the following code to access the Supplier Upload Portal (link sent in previous email):</p>
                 <div style="background: #f4f4f4; padding: 15px; border-radius: 5px; margin: 20px 0; text-align: center; border-left: 5px solid #52c41a;">
                     <p style="margin: 0; color: #666; font-size: 12px; text-transform: uppercase;">Access Code</p>
                     <h1 style="margin: 5px 0; letter-spacing: 8px; color: #333; font-family: 'Courier New', monospace;">${safeCode}</h1>
@@ -72,16 +72,16 @@ async function sendInviteEmails(vendorEmail, safeName, safeCode, trackingUrl) {
     await sendMail(mailOptionsCode);
 }
 
-async function sendVendorConfirmation(vendorEmail, vendorName, fileName, itemsCount) {
+async function sendSupplierConfirmation(supplierEmail, supplierName, fileName, itemsCount) {
     const confirmationMail = {
         from: `"SAP CAP System" <${gmailUser}>`,
-        to: vendorEmail,
-        subject: `[Confirmation] GR Submission Received`,
+        to: supplierEmail,
+        subject: `[Confirmation] Submission Received`,
         html: `
             <div style="font-family: Arial, sans-serif; padding: 20px; color: #333;">
                 <h2 style="color: #0070f2;">Request Received</h2>
-                <p>Dear ${vendorName},</p>
-                <p>This is a confirmation that we have received your GR submission successfully.</p>
+                <p>Dear ${supplierName},</p>
+                <p>This is a confirmation that we have received your submission successfully.</p>
                 <ul>
                     <li><strong>File:</strong> ${fileName}</li>
                     <li><strong>Items Count:</strong> ${itemsCount}</li>
@@ -99,26 +99,26 @@ async function sendAdminNotification(submission) {
         from: `"SAP Admin System" <${gmailUser}>`,
         to: testEMAIL,
         subject: `[Submission Received] ID: ${submission.ID.substring(0, 8)}`,
-        text: `Dear ${submission.vendorName},\n\nWe received your file: ${submission.fileName}.\n\nThank you!`
+        text: `Dear ${submission.supplierName},\n\nWe received your file: ${submission.fileName}.\n\nThank you!`
     };
     await sendMail(mailOptions);
 }
 
-async function sendStaleInviteAlert(staleInvitesCount, vendorListHtml, adminLink) {
+async function sendStaleInviteAlert(staleInvitesCount, supplierListHtml, adminLink) {
     const mailOptionsNotify = {
         from: `"SAP Monitor" <${gmailUser}>`,
         to: testEMAIL, // Notify Admin
-        subject: `[Alert] ${staleInvitesCount} Vendor(s) Pending > 24 Hours`,
+        subject: `[Alert] ${staleInvitesCount} Supplier(s) Pending > 24 Hours`,
         html: `
             <div style="font-family: Arial, sans-serif; padding: 20px;">
                 <h2 style="color: #d46b08;">⚠️ Stale Invite Alert</h2>
-                <p>The following vendors have not submitted their GR confirmation within 24 hours:</p>
+                <p>The following suppliers have not submitted their data within 24 hours:</p>
                 <ul>
-                    ${vendorListHtml}
+                    ${supplierListHtml}
                 </ul>
                 <p>
                     <a href="${adminLink}" style="background-color: #0070f2; color: white; padding: 10px 15px; text-decoration: none; border-radius: 4px;">
-                        Manage Vendors & Resend Invites
+                        Manage Suppliers & Resend Invites
                     </a>
                 </p>
             </div>
@@ -129,7 +129,7 @@ async function sendStaleInviteAlert(staleInvitesCount, vendorListHtml, adminLink
 
 module.exports = {
     sendInviteEmails,
-    sendVendorConfirmation,
+    sendSupplierConfirmation,
     sendAdminNotification,
     sendStaleInviteAlert
 };

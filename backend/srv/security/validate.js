@@ -1,6 +1,6 @@
 // backend/srv/security/validate.js
 const MAX = {
-	vendorName: 100,
+	supplierName: 100,
 	goodsName: 100,
 	unit: 20,
 	fileName: 200,
@@ -40,7 +40,7 @@ function assertPlainText(value, max, field) {
 	return s;
 }
 
-function assertEmail(value, field = "vendorEmail") {
+function assertEmail(value, field = "supplierEmail") {
 	const s = trimToNull(value);
 	if (!s) throw badRequest(`${field} is required`);
 	if (s.length > 254) throw badRequest(`${field} too long`);

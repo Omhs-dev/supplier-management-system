@@ -1,14 +1,14 @@
 const cds = require('@sap/cds');
 const { assertPdfUpload, validateItems } = require("../security/validate");
 const { sha256 } = require("../utils/common");
-const { sendVendorConfirmation, sendAdminNotification } = require("../utils/email");
+const { sendSupplierConfirmation, sendAdminNotification } = require("../utils/email");
 
 async function createSubmission(req) {
     try {
-        const authEmail = req.headers['x-vendor-email'];
+        const authEmail = req.headers['x-supplier-email'];
         const authCode = req.headers['x-access-code'];
-        const DbAccessCodes = cds.entities('my.grconfirmation').AccessCodes;
-        const Submissions = cds.entities('my.grconfirmation').Submissions;
+        const DbAccessCodes = cds.entities('my.sms').AccessCodes;
+        const Submissions = cds.entities('my.sms').Submissions;
 
         if (!authEmail || !authCode) {
             return req.reject(401, "Missing authentication headers");
@@ -34,7 +34,7 @@ async function createSubmission(req) {
             return req.reject(403, "Session timed out. Please verify again.");
         }
 
-        const vendorName = authRecord.vendorName; 
+        const supplierName = authRecord.supplierName; 
         const cleanedItems = validateItems(req.data.items);
         if (!cleanedItems || cleanedItems.length === 0) {
             return req.reject(400, "No valid items provided for submission.");
@@ -48,7 +48,7 @@ async function createSubmission(req) {
         });
 
         // overwrite normalized/validated fields
-        req.data.vendorName = vendorName;
+        req.data.supplierName = supplierName;
         req.data.items = cleanedItems;
 
         req.data.fileName = fileName;
@@ -60,18 +60,18 @@ async function createSubmission(req) {
 
         await INSERT.into(Submissions).entries(req.data);
         
-        // Check if the vendor already has a submission in the system
+        // Check if the supplier already has a submission in the system
 
-        const vendorEmail = req.headers['x-vendor-email'];
-        if (vendorEmail) {
+        const supplierEmail = req.headers['x-supplier-email'];
+        if (supplierEmail) {
             try {
-                await sendVendorConfirmation(vendorEmail, req.data.vendorName, req.data.fileName, req.data.items ? req.data.items.length : 0);
+                await sendSupplierConfirmation(supplierEmail, req.data.supplierName, req.data.fileName, req.data.items ? req.data.items.length : 0);
             } catch (error) {
                 console.error("❌ Failed to send confirmation email:", error);
             }
         }
 
-        await DELETE.from(DbAccessCodes).where({ email: req.headers['x-vendor-email'] });
+        await DELETE.from(DbAccessCodes).where({ email: req.headers['x-supplier-email'] });
 
         return req.data;
     } catch (e) {

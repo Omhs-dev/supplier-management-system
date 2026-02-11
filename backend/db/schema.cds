@@ -1,8 +1,8 @@
-namespace my.grconfirmation;
+namespace my.sms;
 
 entity Submissions {
     key ID : UUID;
-    vendorName : String(100);
+    supplierName : String(100);
     submissionDate : DateTime;
     status : String(20) default 'Pending';
     userTimeZone : String(50);
@@ -24,7 +24,7 @@ entity AccessCodes {
     key ID: UUID;
     email : String(100);
     code : String(10);
-    vendorName : String(100);
+    supplierName : String(100);
     createdAt : DateTime;
     verifiedAt : DateTime;
     visitCount : Integer default 0;
@@ -33,7 +33,7 @@ entity AccessCodes {
     submissionID : UUID;
 }
 
-entity Vendors {
+entity Suppliers {
     key ID : UUID;
     name : String(100);
     email : String(100);
