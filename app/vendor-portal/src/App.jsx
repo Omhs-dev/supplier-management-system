@@ -8,6 +8,7 @@ import {
 	CloudUploadOutlined, SafetyCertificateOutlined,
 	UserOutlined, LockOutlined, MailOutlined
 } from '@ant-design/icons';
+import { v4 as uuid } from "uuid";
 import axios from 'axios';
 
 const { Title, Text } = Typography;
@@ -139,6 +140,7 @@ function App() {
 				mediaType: hasFile ? (file.type || 'application/pdf') : null,
 				content: hasFile ? file.originFileObj.base64Content : null,
 				items: items.map(item => ({
+					ID: uuid(),
 					goodsName: item.goodsName,
 					quantity: Number(item.quantity),
 					unit: item.unit
