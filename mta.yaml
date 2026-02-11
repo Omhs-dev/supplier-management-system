@@ -87,10 +87,11 @@ modules:
       commands:
         - npm install
         - npm run build
-        - mkdir -p dist/zip
-        - bash -c "cd dist && zip -r ../dist/zip/admin-portal.zip ."
+        - cp xs-app.json dist/xs-app.json
+        - mkdir -p mta_archives
+        - bash -c "cd dist && zip -r ../mta_archives/admin-portal.zip ."
       supported-platforms: []
-      build-result: dist/zip
+      build-result: mta_archives
 
   - name: supplier-portal
     type: html5
@@ -100,10 +101,11 @@ modules:
       commands:
         - npm install
         - npm run build
-        - mkdir -p dist/zip
-        - bash -c "cd dist && zip -r ../dist/zip/supplier-portal.zip ."
+        - cp xs-app.json dist/xs-app.json
+        - mkdir -p mta_archives
+        - bash -c "cd dist && zip -r ../mta_archives/supplier-portal.zip ."
       supported-platforms: []
-      build-result: dist/zip
+      build-result: mta_archives
 
 
 resources:
