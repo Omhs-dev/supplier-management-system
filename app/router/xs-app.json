@@ -1,6 +1,6 @@
 {
   "authenticationMethod": "route",
-  "welcomeFile": "/ns.adminportal/index.html",
+  "welcomeFile": "/adminportal/index.html",
   "routes": [
     {
       "source": "^/odata/(.*)$",

@@ -14,6 +14,10 @@ const upload = multer({ dest: 'uploads/' });
 
 cds.on('bootstrap', (app) => {
 
+    app.get('/', (req, res) => {
+        res.status(200).send('SRV Service is running. Use /adminportal or /supplierportal via Router.');
+    });
+
     app.use(express.json({ limit: '10mb' }));
     app.use(express.text({ limit: '10mb' }));
     app.use(express.urlencoded({ extended: true, limit: '10mb' }));
@@ -203,7 +207,7 @@ cds.on('bootstrap', (app) => {
             const isLocal = !process.env.VCAP_APPLICATION;
             const redirectUrl = isLocal 
                 ? "http://localhost:5174/" 
-                : "/supplier-portal/index.html"; 
+                : "/supplierportal/index.html"; 
                 
             res.redirect(redirectUrl);
         } catch (err) {

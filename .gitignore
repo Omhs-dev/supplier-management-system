@@ -43,3 +43,6 @@ mta-op-*/
 db.sqlite*
 *.sqlite-shm
 *.sqlite-wal
+
+supplier-portal.zip
+admin-portal.zip
