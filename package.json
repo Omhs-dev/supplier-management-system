@@ -1,49 +1,49 @@
 {
-  "name": "schwarz-supplier-management-system",
-  "version": "1.0.0",
-  "description": "A simple CAP project.",
-  "dependencies": {
-    "@ant-design/icons": "^6.1.0",
-    "@cap-js/hana": "^2",
-    "@sap/cds": "^9",
-    "@sap/xssec": "^4",
-    "7zip-bin": "^5.2.0",
-    "antd": "^6.2.3",
-    "axios": "^1.13.4",
-    "csv-parser": "^3.2.0",
-    "dotenv": "^17.2.3",
-    "express": "^4",
-    "json2csv": "^6.0.0-alpha.2",
-    "multer": "^2.0.2",
-    "node-7z": "^3.0.0",
-    "nodemailer": "^8.0.1",
-    "uuid": "^13.0.0"
-  },
-  "devDependencies": {
-    "@cap-js/sqlite": "^2",
-    "@sap/cds-dk": "^9"
-  },
-  "scripts": {
-    "start": "cds-serve"
-  },
-  "private": true,
-  "cds": {
-    "requires": {
-      "db": {
-        "kind": "sqlite",
-        "model": [
-          "db",
-          "srv"
-        ]
-      },
-      "[production]": {
-        "db": {
-            "kind": "hana"
-        },
-        "auth": "xsuaa"
-      },
-      "destinations": true,
-      "html5-repo": true
-    }
-  }
+	"name": "schwarz-supplier-management-system",
+	"version": "1.0.0",
+	"description": "A simple CAP project.",
+	"dependencies": {
+		"@ant-design/icons": "^6.1.0",
+		"@cap-js/hana": "^2",
+		"@sap/cds": "^9",
+		"@sap/xssec": "^4",
+		"7zip-bin": "^5.2.0",
+		"antd": "^6.2.3",
+		"axios": "^1.13.4",
+		"csv-parser": "^3.2.0",
+		"dotenv": "^17.2.3",
+		"express": "^4",
+		"json2csv": "^6.0.0-alpha.2",
+		"multer": "^2.0.2",
+		"node-7z": "^3.0.0",
+		"nodemailer": "^8.0.1",
+		"uuid": "^13.0.0"
+	},
+	"devDependencies": {
+		"@cap-js/sqlite": "^2",
+		"@sap/cds-dk": "^9"
+	},
+	"scripts": {
+		"start": "cds-serve"
+	},
+	"private": true,
+	"cds": {
+		"requires": {
+			"db": {
+				"kind": "sqlite",
+				"model": [
+					"db",
+					"srv"
+				]
+			},
+			"[production]": {
+				"db": {
+					"kind": "hana"
+				},
+				"auth": "xsuaa"
+			},
+			"destinations": true,
+			"html5-repo": true
+		}
+	}
 }
