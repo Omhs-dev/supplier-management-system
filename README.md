@@ -22,12 +22,12 @@ This application streamlines the process of requesting and collecting data docum
 *   **Supplier Management**: Add and manage supplier contact lists.
 *   **One-Click Invites**: Send secure upload invitations via email (triggered via Gmail SMTP).
 *   **Live Tracking**: Real-time status updates:
-    *   🔵 **SENT**: Invite sent, waiting for vendor.
-    *   🟢 **SUBMITTED**: Vendor has successfully uploaded the file.
+    *   🔵 **SENT**: Invite sent, waiting for supplier.
+    *   🟢 **SUBMITTED**: Supplier has successfully uploaded the file.
     *   🔴 **EXPIRED**: Status updates if the link is clicked too many times without submission.
 *   **File Review**: Preview and download submitted PDF documents directly.
 
-### 🏢 Vendor Portal
+### 🏢 Supplier Portal
 *   **Simple Workflow**: Simplified 2-step verification (Link + Code).
 *   **Upload**: Drag-and-drop interface for uploading confirmation documents (PDF).
 *   **Feedback**: Instant confirmation upon successful submission.
@@ -45,7 +45,7 @@ This application streamlines the process of requesting and collecting data docum
 ```
 ├── app/
 │   ├── admin-portal/      # React Admin App (Vite)
-│   └── vendor-portal/     # React Vendor App (Vite)
+│   └── supplier-portal/     # React Supplier App (Vite)
 ├── backend/               # Main Backend Logic
 │   ├── db/                # Database Schemas (CDS)
 │   ├── srv/               # Service Definitions & Handlers
@@ -71,7 +71,7 @@ npm install
 **Frontends:**
 ```bash
 cd app/admin-portal && npm install
-cd ../vendor-portal && npm install
+cd ../supplier-portal && npm install
 ```
 
 ### 2. Configure Environment
@@ -104,10 +104,10 @@ TEST_EMAIL=test-recipient@example.com
     ```
     Access at `http://localhost:5173`
 
-3.  **Start the Vendor Portal**
+3.  **Start the Supplier Portal**
     In a new terminal:
     ```bash
-    cd app/vendor-portal
+    cd app/supplier-portal
     npm run dev
     ```
     Access at `http://localhost:5174`
@@ -115,10 +115,10 @@ TEST_EMAIL=test-recipient@example.com
 ## 🔄 Usage Flow
 
 1.  Open **Admin Portal**.
-2.  Add a vendor (Name & Email).
+2.  Add a supplier (Name & Email).
 3.  Click **"Send Invite"**.
-4.  Vendor receives **Email 1** (Link) and **Email 2** (Access Code).
-5.  Vendor clicks link -> redirected to **Vendor Portal**.
-6.  Vendor enters Access Code -> Uploads PDF.
+4.  Supplier receives **Email 1** (Link) and **Email 2** (Access Code).
+5.  Supplier clicks link -> redirected to **Supplier Portal**.
+6.  Supplier enters Access Code -> Uploads PDF.
 7.  Admin Portal updates status to **SUBMITTED**.
 8.  Admin views/downloads the file.

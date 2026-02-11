@@ -1,13 +1,13 @@
 using my.sms as my from '../db/schema';
 
 service SupplierService {
-    // Only allow CREATE (Insert) for anonymous vendors (who authenticate via headers)
+    // Only allow CREATE (Insert) for anonymous Suppliers (who authenticate via headers)
     // No READ, UPDATE, DELETE allowed via OData URL
     @readonly: false
     @insertonly
     entity Submissions as projection on my.Submissions;
     
-    // AccessCodes should NOT be exposed as an entity set at all to vendors
+    // AccessCodes should NOT be exposed as an entity set at all to Suppliers
     // Logic is handled via actions only
     // entity AccessCodes as projection on my.AccessCodes;
 

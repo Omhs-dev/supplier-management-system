@@ -70,6 +70,7 @@ function App() {
 			}
 		} catch (error) {
 			hide();
+			console.log("Error: ", error.message)
 			message.error('System Error');
 		}
 	};
@@ -112,8 +113,6 @@ function App() {
 
 	const handleSubmit = async () => {
 		try {
-			const values = await form.validateFields();
-
 			const invalidName = items.filter(item => !item.goodsName || item.goodsName.trim() === '');
 			if (invalidName.length > 0) {
 				return message.error('Goods Name should not be empty.');

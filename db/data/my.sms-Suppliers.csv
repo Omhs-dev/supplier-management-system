@@ -1,8 +1,8 @@
 ID,name,email
-11111111-1111-1111-1111-111111111111,Vendor One,vendor1@example.com
-22222222-2222-2222-2222-222222222222,Vendor Two,vendor2@example.com
-33333333-3333-3333-3333-333333333333,Vendor Three,vendor3@example.com
-44444444-4444-4444-4444-444444444444,Vendor Four,vendor4@example.com
-55555555-5555-5555-5555-555555555555,Vendor Five,vendor5@example.com
+11111111-1111-1111-1111-111111111111,Supplier One,Supplier1@example.com
+22222222-2222-2222-2222-222222222222,Supplier Two,Supplier2@example.com
+33333333-3333-3333-3333-333333333333,Supplier Three,Supplier3@example.com
+44444444-4444-4444-4444-444444444444,Supplier Four,Supplier4@example.com
+55555555-5555-5555-5555-555555555555,Supplier Five,Supplier5@example.com
 99999999-9999-9999-9999-999999999999,Top Supplies Ltd,top@supplies.com
 00000000-0000-0000-0000-000000000000,Global Parts Inc,contact@globalparts.com
