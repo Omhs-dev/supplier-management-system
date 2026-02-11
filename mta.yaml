@@ -83,29 +83,27 @@ modules:
     type: html5
     path: app/admin-portal
     build-parameters:
+      build-result: dist
       builder: custom
       commands:
         - npm install
         - npm run build
         - cp xs-app.json dist/xs-app.json
-        - mkdir -p mta_archives
-        - bash -c "cd dist && zip -r ../mta_archives/admin-portal.zip ."
+        - cd dist && zip -r admin-portal.zip .
       supported-platforms: []
-      build-result: mta_archives
 
   - name: supplier-portal
     type: html5
     path: app/supplier-portal
     build-parameters:
+      build-result: dist
       builder: custom
       commands:
         - npm install
         - npm run build
         - cp xs-app.json dist/xs-app.json
-        - mkdir -p mta_archives
-        - bash -c "cd dist && zip -r ../mta_archives/supplier-portal.zip ."
+        - cd dist && zip -r supplier-portal.zip .
       supported-platforms: []
-      build-result: mta_archives
 
 
 resources:
