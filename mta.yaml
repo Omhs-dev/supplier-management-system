@@ -87,10 +87,10 @@ modules:
       commands:
         - npm install
         - npm run build
-        - mkdir dist/zip
-        - cd dist && zip -r dist.zip .
+        - mkdir -p dist/zip
+        - zip -r dist/zip/dist.zip dist
       supported-platforms: []
-      build-result: dist
+      build-result: dist/zip
 
   - name: supplier-portal
     type: html5
@@ -100,10 +100,10 @@ modules:
       commands:
         - npm install
         - npm run build
-        - mkdir dist/zip
-        - cd dist && zip -r dist.zip .
+        - mkdir -p dist/zip
+        - zip -r dist/zip/dist.zip dist
       supported-platforms: []
-      build-result: dist
+      build-result: dist/zip
 
 
 resources:
