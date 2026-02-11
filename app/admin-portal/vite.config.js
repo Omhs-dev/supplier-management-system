@@ -11,12 +11,12 @@ export default defineConfig({
 				changeOrigin: true,
 				secure: false
 			},
-			'/export-vendors': {
+			'/export-suppliers': {
 				target: 'http://localhost:4004',
 				changeOrigin: true,
 				secure: false
 			},
-			'/import-vendors': {
+			'/import-suppliers': {
 				target: 'http://localhost:4004',
 				changeOrigin: true,
 				secure: false

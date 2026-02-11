@@ -27,7 +27,6 @@ modules:
     requires:
       - name: Schwarz-Supplier-Management-System-auth
       - name: Schwarz-Supplier-Management-System-db
-      - name: Schwarz-Supplier-Management-System-postgres
       - name: Schwarz-Supplier-Management-System-destination
 
   - name: Schwarz-Supplier-Management-System-db-deployer
@@ -40,18 +39,6 @@ modules:
 
   - name: Schwarz-Supplier-Management-System-postgres-deployer
     type: nodejs
-    path: gen/pg
-    parameters:
-      buildpack: nodejs_buildpack
-      no-route: true
-      no-start: true
-      tasks:
-        - name: deploy-to-postgresql
-          command: npm start
-    requires:
-      - name: Schwarz-Supplier-Management-System-postgres
-  - name: Schwarz-Supplier-Management-System-router
-    type: approuter.nodejs
     path: app/router
     parameters:
       keep-existing-routes: true
@@ -124,11 +111,6 @@ resources:
       service-plan: lite
 
   - name: Schwarz-Supplier-Management-System-html5-repo-host
-    type: org.cloudfoundry.managed-service
-    parameters:
-      service: html5-apps-repo
-      service-plan: app-host
-  - name: Schwarz-Supplier-Management-System-html5-runtime
     type: org.cloudfoundry.managed-service
     parameters:
       service: html5-apps-repo
