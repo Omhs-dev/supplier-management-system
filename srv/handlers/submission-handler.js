@@ -58,7 +58,16 @@ async function createSubmission(req) {
         req.data.submissionDate = new Date().toISOString();
         req.data.status = 'Submitted';
 
-        await INSERT.into(Submissions).entries(req.data);
+        // Correctly link to existing submission if available
+        if (authRecord.submissionID) {
+            // Delete the placeholder "Sent" record first to replace it or update it.
+            // Deleting allows us to cleanly re-insert with the new items (Composition).
+            // Since this runs in a transaction, if insert fails, delete is rolled back.
+            await DELETE.from(Submissions).where({ ID: authRecord.submissionID });
+            req.data.ID = authRecord.submissionID;
+        }
+
+        await INSERT.into(Submissions).entries(req.data); // insert new (or re-insert updated)
         
         // Check if the supplier already has a submission in the system
 

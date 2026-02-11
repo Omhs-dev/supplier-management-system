@@ -36,7 +36,12 @@ async function sendInvite(req) {
         const Submissions = cds.entities('my.sms').Submissions;
         const newID = cds.utils.uuid();
         const submissionID = cds.utils.uuid();
-        const trackingUrl = `http://localhost:4004/public/visit/${newID}`;
+        
+        // Dynamic URL generation for Local vs Cloud
+        const isLocal = !process.env.VCAP_APPLICATION;
+        // In local, backend is 4004. In cloud, use the APP_URI or default to request host if possible
+        const baseUrl = isLocal ? 'http://localhost:4004' : `https://${req.headers.host}`; 
+        const trackingUrl = `${baseUrl}/public/visit/${newID}`;
 
         const oldCodes = await SELECT.from(DbAccessCodes).where({ email: supplierEmail });
         for (const old of oldCodes) {
