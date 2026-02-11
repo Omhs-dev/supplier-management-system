@@ -5,6 +5,9 @@ const { Parser } = require('json2csv');
 const CSV_PATH = path.join(__dirname, '../../db/data/my.sms-Suppliers.csv');
 
 async function syncSuppliersToCsv(srv) {
+    // Only run in local environment
+    if (process.env.VCAP_APPLICATION) return;
+
     try {
         const { Suppliers } = srv.entities;
         // Fetch ALL suppliers for full sync
@@ -17,7 +20,8 @@ async function syncSuppliersToCsv(srv) {
         }
 
         const fields = ['ID', 'name', 'email'];
-        const json2csvParser = new Parser({ fields });
+        // quote: '' removes quotes (assuming no commas in data) which fits HANA import better
+        const json2csvParser = new Parser({ fields, quote: '' }); 
         const csv = json2csvParser.parse(suppliers);
         
         fs.writeFileSync(CSV_PATH, csv);
