@@ -109,7 +109,7 @@ function App() {
 		return pass;
 	};
 
-	const handleAddVendor = async () => {
+	const handleAddSupplier = async () => {
 		if (!inputName || !inputEmail) return message.warning('Please enter both Name and Email!');
 
 		const newId = uuid();
@@ -123,10 +123,10 @@ function App() {
 			setSuppliers([...suppliers, { key: newId, name: inputName, email: inputEmail }]);
 			setInputName('');
 			setInputEmail('');
-			message.success('Vendor added!');
+			message.success('Supplier added!');
 		} catch (error) {
-			console.error("Error adding vendor:", error);
-			message.error('Failed to add vendor');
+			console.error("Error adding supplier:", error);
+			message.error('Failed to add supplier');
 		}
 	};
 
@@ -156,14 +156,14 @@ function App() {
 		}
 	};
 
-	const handleDeleteVendor = async (key) => {
+	const handleDeleteSupplier = async (key) => {
 		try {
 			await axios.delete(`/odata/v4/admin/Suppliers(${key})`);
 			setSuppliers(prevSuppliers => prevSuppliers.filter(item => item.key !== key));
-			message.success('Vendor deleted successfully');
+			message.success('Supplier deleted successfully');
 		} catch (error) {
-			console.error("Error deleting vendor:", error);
-			message.error('Failed to delete vendor');
+			console.error("Error deleting supplier:", error);
+			message.error('Failed to delete supplier');
 		}
 	};
 
@@ -217,14 +217,14 @@ function App() {
 		}
 	};
 
-	const vendorColumns = [
+	const supplierColumns = [
 		{ title: 'Supplier Name', dataIndex: 'name', key: 'name', render: text => <><UserOutlined /> {text}</> },
 		{ title: 'E-Mail', dataIndex: 'email', key: 'email' },
 		{
 			title: 'Action', key: 'action', render: (_, record) => (
 				<Space>
 					<Button type="primary" size="small" icon={<SendOutlined />} onClick={() => handlePreSend(record)}>Send Invite</Button>
-					<Popconfirm title="Delete?" onConfirm={() => handleDeleteVendor(record.key)}><Button danger size="small" icon={<DeleteOutlined />}>Delete</Button></Popconfirm>
+					<Popconfirm title="Delete?" onConfirm={() => handleDeleteSupplier(record.key)}><Button danger size="small" icon={<DeleteOutlined />}>Delete</Button></Popconfirm>
 				</Space>
 			)
 		},
@@ -282,7 +282,7 @@ function App() {
 											<span style={{ fontWeight: 'bold' }}>Add Supplier:</span>
 											<Input placeholder="Name" prefix={<UserOutlined />} value={inputName} onChange={(e) => setInputName(e.target.value)} style={{ width: 180 }} />
 											<Input placeholder="Email" prefix={<MailOutlined />} value={inputEmail} onChange={(e) => setInputEmail(e.target.value)} style={{ width: 220 }} />
-											<Button type="primary" icon={<PlusOutlined />} onClick={handleAddVendor}>Add</Button>
+											<Button type="primary" icon={<PlusOutlined />} onClick={handleAddSupplier}>Add</Button>
 										</Space>
 										<Space>
 											<Button icon={<ExportOutlined />} onClick={() => setExportModalVisible(true)}>Export Encrypted</Button>
@@ -291,7 +291,7 @@ function App() {
 										</Space>
 									</div>
 								</div>
-								<Table columns={vendorColumns} dataSource={suppliers} pagination={false} rowKey="key" />
+								<Table columns={supplierColumns} dataSource={suppliers} pagination={false} rowKey="key" />
 							</>
 						),
 					},

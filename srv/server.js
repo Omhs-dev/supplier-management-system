@@ -59,7 +59,7 @@ cds.on('bootstrap', (app) => {
 
                         // Cleanup
                         fs.unlinkSync(req.file.path);
-                        res.json({ message: `Successfully imported ${results.length} vendors.` });
+                        res.json({ message: `Successfully imported ${results.length} suppliers.` });
                     } catch (dbError) {
                         console.error("DB Import Error", dbError);
                         res.status(500).send("Database error during import: " + dbError.message);
@@ -80,18 +80,18 @@ cds.on('bootstrap', (app) => {
             if (!password) return res.status(400).send("Password required for encryption");
 
             const { Suppliers } = cds.entities('my.sms');
-            const vendors = await cds.run(SELECT.from(Suppliers));
+            const suppliers = await cds.run(SELECT.from(Suppliers));
             
             const fields = ['ID', 'name', 'email'];
             const json2csvParser = new Parser({ fields });
-            const csvData = json2csvParser.parse(vendors);
+            const csvData = json2csvParser.parse(suppliers);
 
             const tempId = uuidv4();
             const tempDir = path.join(__dirname, '..', 'temp');
             if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir);
 
-            const csvPath = path.join(tempDir, `vendors_${tempId}.csv`);
-            const zipPath = path.join(tempDir, `vendors_${tempId}.7z`);
+            const csvPath = path.join(tempDir, `suppliers_${tempId}.csv`);
+            const zipPath = path.join(tempDir, `suppliers_${tempId}.7z`);
 
             fs.writeFileSync(csvPath, csvData);
 
@@ -102,7 +102,7 @@ cds.on('bootstrap', (app) => {
             });
 
             myStream.on('end', () => {
-                res.download(zipPath, 'vendors_encrypted.7z', (err) => {
+                res.download(zipPath, 'suppliers_encrypted.7z', (err) => {
                     // Cleanup
                     if(fs.existsSync(csvPath)) fs.unlinkSync(csvPath);
                     if(fs.existsSync(zipPath)) fs.unlinkSync(zipPath);
@@ -199,7 +199,7 @@ cds.on('bootstrap', (app) => {
                 const { Submissions } = cds.entities('my.sms');
                 await cds.run(UPDATE(Submissions).set({ status: 'Expired_Limit' }).where({ ID: record.submissionID, status: 'Sent' }));
             }
-            // res.redirect("http://localhost:5174/vendor-portal/index.html");
+            // res.redirect("http://localhost:5174/supplier-portal/index.html");
             res.redirect("https://port5174-workspaces-ws-dk1l2.eu30.applicationstudio.cloud.sap/");
         } catch (err) {
             console.error("Visit tracking error:", err);

@@ -112,7 +112,7 @@ async function verifyAccessCode(req) {
 
         return JSON.stringify({ 
             valid: true, 
-            vendorName: record.vendorName 
+            supplierName: record.supplierName 
         });
     } else {
         // Failure case - Increment attempts
@@ -132,7 +132,7 @@ async function verifyAccessCode(req) {
 }
 
 async function checkStaleInvites() {
-    console.log("[Monitor] Checking for stale vendor invites...");
+    console.log("[Monitor] Checking for stale supplier invites...");
     const now = new Date();
     const twentyFourHoursAgo = new Date(now.getTime() - (5 * 60 * 1000));
 
@@ -146,18 +146,18 @@ async function checkStaleInvites() {
         if (staleInvites.length > 0) {
             console.log(`[Monitor] Found ${staleInvites.length} stale invites.`);
 
-            const vendorListHtml = staleInvites.map(v => 
+            const supplierListHtml = staleInvites.map(v => 
                 `<li><strong>${escapeHtml(v.supplierName)}</strong> (${escapeHtml(v.email)}) - Sent: ${new Date(v.createdAt).toLocaleString()}</li>`
             ).join('');
 
             const adminLink = "http://localhost:5173/admin-portal/index.html"; 
 
-            await sendStaleInviteAlert(staleInvites.length, vendorListHtml, adminLink);
+            await sendStaleInviteAlert(staleInvites.length, supplierListHtml, adminLink);
 
             const idsToObject = staleInvites.map(v => v.ID);
             await UPDATE('my.sms.AccessCodes').set({ adminNotified: true }).where({ ID: { in: idsToObject } });
             
-            console.log(`[Monitor] Notification sent for ${idsToObject.length} vendors.`);
+            console.log(`[Monitor] Notification sent for ${idsToObject.length} suppliers.`);
         } else {
             console.log("[Monitor] No stale invites found.");
         }
