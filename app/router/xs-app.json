@@ -1,10 +1,31 @@
 {
+  "authenticationMethod": "route",
+  "welcomeFile": "/ns.adminportal/index.html",
   "routes": [
+    {
+      "source": "^/odata/(.*)$",
+      "target": "/odata/$1",
+      "destination": "srv-api",
+      "authenticationType": "xsuaa",
+      "csrfProtection": true
+    },
+    {
+      "source": "^/import-suppliers(.*)$",
+      "target": "/import-suppliers$1",
+      "destination": "srv-api",
+      "authenticationType": "xsuaa",
+      "csrfProtection": false
+    },
+    {
+      "source": "^/user-api(.*)",
+      "target": "$1",
+      "service": "sap-approuter-userapi"
+    },
     {
       "source": "^/(.*)$",
       "target": "$1",
-      "destination": "srv-api",
-      "csrfProtection": true
+      "service": "html5-apps-repo-rt",
+      "authenticationType": "xsuaa"
     }
   ]
 }

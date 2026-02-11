@@ -42,8 +42,8 @@ modules:
     path: app/router
     parameters:
       keep-existing-routes: true
-      disk-quota: 256M
-      memory: 256M
+      disk-quota: 512M
+      memory: 512M
     requires:
       - name: srv-api
         group: destinations
@@ -89,7 +89,8 @@ modules:
         - npm install
         - npm run build
         - cp xs-app.json dist/xs-app.json
-        - bash -c "cd dist && zip -r admin-portal.zip ."
+        - cp manifest.json dist/manifest.json
+        - bash -c "cd dist && zip -r admin-portal.zip . -x admin-portal.zip"
       supported-platforms: []
 
   - name: supplier-portal
@@ -102,7 +103,8 @@ modules:
         - npm install
         - npm run build
         - cp xs-app.json dist/xs-app.json
-        - bash -c "cd dist && zip -r supplier-portal.zip ."
+        - cp manifest.json dist/manifest.json
+        - bash -c "cd dist && zip -r supplier-portal.zip . -x supplier-portal.zip"
       supported-platforms: []
 
 
