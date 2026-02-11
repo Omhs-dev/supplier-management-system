@@ -89,7 +89,7 @@ modules:
         - npm install
         - npm run build
         - cp xs-app.json dist/xs-app.json
-        - cd dist && zip -r admin-portal.zip .
+        - bash -c "cd dist && zip -r admin-portal.zip ."
       supported-platforms: []
 
   - name: supplier-portal
@@ -102,7 +102,7 @@ modules:
         - npm install
         - npm run build
         - cp xs-app.json dist/xs-app.json
-        - cd dist && zip -r supplier-portal.zip .
+        - bash -c "cd dist && zip -r supplier-portal.zip ."
       supported-platforms: []
 
 
