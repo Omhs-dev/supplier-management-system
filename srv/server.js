@@ -74,13 +74,13 @@ cds.on('bootstrap', (app) => {
     });
 
     // --- EXPORT 7Z w/ PASSWORD ---
-    app.post('/export-vendors', async (req, res) => {
+    app.post('/export-suppliers', async (req, res) => {
         try {
             const { password } = req.body;
             if (!password) return res.status(400).send("Password required for encryption");
 
-            const { Vendors } = cds.entities('my.grconfirmation');
-            const vendors = await cds.run(SELECT.from(Vendors));
+            const { Suppliers } = cds.entities('my.sms');
+            const vendors = await cds.run(SELECT.from(Suppliers));
             
             const fields = ['ID', 'name', 'email'];
             const json2csvParser = new Parser({ fields });
@@ -126,7 +126,7 @@ cds.on('bootstrap', (app) => {
     app.get('/public/visit/:id', async (req, res) => {
         try {
             const { id } = req.params;
-            const { AccessCodes } = cds.entities('my.grconfirmation');
+            const { AccessCodes } = cds.entities('my.sms');
 
             const record = await cds.run(SELECT.one.from(AccessCodes).where({ ID: id }));
 
@@ -196,7 +196,7 @@ cds.on('bootstrap', (app) => {
 
             // Check if link expired
             if ((record.visitCount || 0) + 1 >= 3 && record.submissionID) {
-                const { Submissions } = cds.entities('my.grconfirmation');
+                const { Submissions } = cds.entities('my.sms');
                 await cds.run(UPDATE(Submissions).set({ status: 'Expired_Limit' }).where({ ID: record.submissionID, status: 'Sent' }));
             }
             // res.redirect("http://localhost:5174/vendor-portal/index.html");

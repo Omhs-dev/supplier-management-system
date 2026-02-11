@@ -38,3 +38,5 @@ mta_archives/
 *.env
 
 resources/
+
+mta-op-*/

@@ -68,7 +68,7 @@ function App() {
 			});
 			hide();
 			message.success("Import successful!");
-			fetchVendors();
+			fetchSuppliers();
 		} catch (err) {
 			hide();
 			message.error("Import failed.");
@@ -120,7 +120,7 @@ function App() {
 				email: inputEmail,
 			});
 
-			setVendors([...vendors, { key: newId, name: inputName, email: inputEmail }]);
+			setSuppliers([...suppliers, { key: newId, name: inputName, email: inputEmail }]);
 			setInputName('');
 			setInputEmail('');
 			message.success('Vendor added!');
@@ -159,7 +159,7 @@ function App() {
 	const handleDeleteVendor = async (key) => {
 		try {
 			await axios.delete(`/odata/v4/admin/Suppliers(${key})`);
-			setVendors(prevVendors => prevVendors.filter(item => item.key !== key));
+			setSuppliers(prevSuppliers => prevSuppliers.filter(item => item.key !== key));
 			message.success('Vendor deleted successfully');
 		} catch (error) {
 			console.error("Error deleting vendor:", error);
@@ -291,7 +291,7 @@ function App() {
 										</Space>
 									</div>
 								</div>
-								<Table columns={vendorColumns} dataSource={vendors} pagination={false} rowKey="key" />
+								<Table columns={vendorColumns} dataSource={suppliers} pagination={false} rowKey="key" />
 							</>
 						),
 					},

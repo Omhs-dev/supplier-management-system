@@ -137,9 +137,8 @@ async function checkStaleInvites() {
     const twentyFourHoursAgo = new Date(now.getTime() - (5 * 60 * 1000));
 
     try {
-        const DbAccessCodes = cds.entities('my.grconfirmation').AccessCodes;
-        // Find codes created > 24h ago AND not yet notified
-        const staleInvites = await SELECT.from(DbAccessCodes).where({
+        // Use string reference for robustness
+        const staleInvites = await SELECT.from('my.sms.AccessCodes').where({
             createdAt: { '<': twentyFourHoursAgo.toISOString() },
             adminNotified: false
         });
@@ -148,7 +147,7 @@ async function checkStaleInvites() {
             console.log(`[Monitor] Found ${staleInvites.length} stale invites.`);
 
             const vendorListHtml = staleInvites.map(v => 
-                `<li><strong>${escapeHtml(v.vendorName)}</strong> (${escapeHtml(v.email)}) - Sent: ${new Date(v.createdAt).toLocaleString()}</li>`
+                `<li><strong>${escapeHtml(v.supplierName)}</strong> (${escapeHtml(v.email)}) - Sent: ${new Date(v.createdAt).toLocaleString()}</li>`
             ).join('');
 
             const adminLink = "http://localhost:5173/admin-portal/index.html"; 
@@ -156,7 +155,7 @@ async function checkStaleInvites() {
             await sendStaleInviteAlert(staleInvites.length, vendorListHtml, adminLink);
 
             const idsToObject = staleInvites.map(v => v.ID);
-            await UPDATE(DbAccessCodes).set({ adminNotified: true }).where({ ID: { in: idsToObject } });
+            await UPDATE('my.sms.AccessCodes').set({ adminNotified: true }).where({ ID: { in: idsToObject } });
             
             console.log(`[Monitor] Notification sent for ${idsToObject.length} vendors.`);
         } else {
