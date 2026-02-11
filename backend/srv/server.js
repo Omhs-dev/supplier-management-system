@@ -199,7 +199,8 @@ cds.on('bootstrap', (app) => {
                 const { Submissions } = cds.entities('my.grconfirmation');
                 await cds.run(UPDATE(Submissions).set({ status: 'Expired_Limit' }).where({ ID: record.submissionID, status: 'Sent' }));
             }
-            res.redirect("http://localhost:5174/vendor-portal/index.html");
+            // res.redirect("http://localhost:5174/vendor-portal/index.html");
+            res.redirect("https://port5174-workspaces-ws-dk1l2.eu30.applicationstudio.cloud.sap/");
         } catch (err) {
             console.error("Visit tracking error:", err);
             res.status(500).send("System Error");
