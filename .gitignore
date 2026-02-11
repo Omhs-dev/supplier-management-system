@@ -40,3 +40,6 @@ mta_archives/
 resources/
 
 mta-op-*/
+db.sqlite*
+db.sqlite-shm
+db.sqlite-wal
