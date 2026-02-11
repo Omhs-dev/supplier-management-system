@@ -111,23 +111,26 @@ function App() {
 		setItems(items.map(item => item.key === key ? { ...item, [field]: value } : item));
 	};
 
+	const handleReview = () => {
+		const invalidName = items.filter(item => !item.goodsName || item.goodsName.trim() === '');
+		if (invalidName.length > 0) {
+			return message.error('Goods Name should not be empty.');
+		}
+
+		const invalidQuantity = items.filter(item => Number(item.quantity) <= 0);
+		if (invalidQuantity.length > 0) {
+			return message.error('Quantity should be greater than 0.');
+		}
+
+		const invalidUnit = items.filter(item => !item.unit || item.unit.trim() === '');
+		if (invalidUnit.length > 0) {
+			return message.error('Please choose the Unit.');
+		}
+		setCurrentStep(1);
+	};
+
 	const handleSubmit = async () => {
 		try {
-			const invalidName = items.filter(item => !item.goodsName || item.goodsName.trim() === '');
-			if (invalidName.length > 0) {
-				return message.error('Goods Name should not be empty.');
-			}
-
-			const invalidQuantity = items.filter(item => Number(item.quantity) <= 0);
-			if (invalidQuantity.length > 0) {
-				return message.error('Quantity should be greater than 0.');
-			}
-
-			const invalidUnit = items.filter(item => !item.unit || item.unit.trim() === '');
-			if (invalidUnit.length > 0) {
-				return message.error('Please choose the Unit.');
-			}
-
 			setUploading(true);
 			const hasFile = fileList.length > 0;
 			const file = hasFile ? fileList[0] : null;
@@ -154,6 +157,12 @@ function App() {
 			setCurrentStep(2);
 		} catch (e) { message.error(e.message); } finally { setUploading(false); }
 	};
+
+	const overviewColumns = [
+		{ title: 'Goods Name', dataIndex: 'goodsName' },
+		{ title: 'Quantity', dataIndex: 'quantity' },
+		{ title: 'Unit', dataIndex: 'unit' },
+	];
 
 	const columns = [
 		{ title: 'Goods Name', dataIndex: 'goodsName', render: (text, record) => <Input value={text} onChange={e => handleItemChange(record.key, 'goodsName', e.target.value)} /> },
@@ -224,10 +233,10 @@ function App() {
 			<Card style={{ maxWidth: 800, margin: '0 auto' }}>
 				<Title level={2} style={{ textAlign: 'center' }}>Upload Portal</Title>
 				<Steps current={currentStep} style={{ marginBottom: 40 }}>
-					<Step title="Info" /><Step title="Upload" /><Step title="Done" />
+					<Step title="Fill" /><Step title="Review" /><Step title="Done" />
 				</Steps>
 
-				{currentStep < 2 && (
+				{currentStep === 0 && (
 					<Form form={form} layout="vertical" initialValues={{ supplierName: verifiedSupplierName }}>
 						<Card title="Information" bordered={false}>
 							<Form.Item label="Supplier Name" name="supplierName">
@@ -254,10 +263,38 @@ function App() {
 							</Upload.Dragger>
 						</Card>
 						<div style={{ marginTop: 20, textAlign: 'center' }}>
-							<Button type="primary" size="large" onClick={handleSubmit} loading={uploading}>Submit</Button>
+							<Button type="primary" size="large" onClick={handleReview}>Review</Button>
 						</div>
 					</Form>
 				)}
+
+				{currentStep === 1 && (
+					<div className="review-section">
+						<Card title="Review Information" bordered={false}>
+							<p><strong>Supplier Name:</strong> {verifiedSupplierName}</p>
+							<p><strong>Date:</strong> {new Date().toLocaleDateString()}</p>
+						</Card>
+						<Divider />
+						<Card title="Review Items" bordered={false}>
+							<Table dataSource={items} columns={overviewColumns} pagination={false} size="small" />
+						</Card>
+						<Divider />
+						<Card title="Review Document" bordered={false}>
+							{fileList.length > 0 ? (
+								<p><SafetyCertificateOutlined /> {fileList[0].name}</p>
+							) : (
+								<p>No document attached</p>
+							)}
+						</Card>
+						<div style={{ marginTop: 20, textAlign: 'center' }}>
+							<Space>
+								<Button size="large" onClick={() => setCurrentStep(0)}>Back</Button>
+								<Button type="primary" size="large" onClick={handleSubmit} loading={uploading}>Submit</Button>
+							</Space>
+						</div>
+					</div>
+				)}
+
 				{currentStep === 2 && <Result status="success" title="Submitted!" />}
 			</Card>
 		</div>
