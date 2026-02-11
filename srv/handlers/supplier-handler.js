@@ -142,22 +142,11 @@ async function checkStaleInvites() {
     const twentyFourHoursAgo = new Date(now.getTime() - (5 * 60 * 1000));
 
     try {
-        const MyEntities = cds.entities('my.sms');
-        console.log("Entities in my.sms:", Object.keys(MyEntities || {}));
-        const DbAccessCodes = MyEntities.AccessCodes;
-
-        if (!DbAccessCodes) {
-            console.error("CRITICAL: AccessCodes entity not found in my.sms!");
-            return;
-        }
-
-        // Find codes created > 24h ago AND not yet notified
-        const staleInvites = await SELECT.from(DbAccessCodes).where({
         // Use string reference for robustness
-        // const staleInvites = await SELECT.from('my.sms.AccessCodes').where({
-        //     createdAt: { '<': twentyFourHoursAgo.toISOString() },
-        //     adminNotified: false
-        // });
+        const staleInvites = await SELECT.from('my.sms.AccessCodes').where({
+            createdAt: { '<': twentyFourHoursAgo.toISOString() },
+            adminNotified: false
+        });
 
         if (staleInvites.length > 0) {
             console.log(`[Monitor] Found ${staleInvites.length} stale invites.`);
