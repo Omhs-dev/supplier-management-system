@@ -36,3 +36,5 @@ mta_archives/
 
 # Env
 *.env
+
+resources/
