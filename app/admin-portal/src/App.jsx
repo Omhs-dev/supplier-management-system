@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import {
 	Table, Button, Card, Typography, message, Modal,
-	Input, Space, Popconfirm, Tabs, Tag, Descriptions, Badge, Tooltip, Alert
+	Input, Space, Popconfirm, Tabs, Tag, Descriptions, Badge, Tooltip, Alert, Form
 } from 'antd';
 import {
 	SendOutlined, UserOutlined, PlusOutlined, MailOutlined,
 	DeleteOutlined, EyeOutlined, FilePdfOutlined,
 	UnorderedListOutlined, DownloadOutlined, ReloadOutlined, KeyOutlined,
-	ExportOutlined, ImportOutlined, UploadOutlined
+	ExportOutlined, ImportOutlined, UploadOutlined, EditOutlined
 } from '@ant-design/icons';
 import axios from 'axios';
 import { v4 as uuid } from "uuid";
@@ -35,6 +35,10 @@ function App() {
 	const [exportModalVisible, setExportModalVisible] = useState(false);
 	const [exportPassword, setExportPassword] = useState('');
 
+	const [editModalOpen, setEditModalOpen] = useState(false);
+	const [editingSupplier, setEditingSupplier] = useState(null);
+	const [editForm] = Form.useForm();
+	
 	const handleExport = async () => {
 		if (!exportPassword) return message.warning("Password required!");
 		try {
@@ -114,6 +118,11 @@ function App() {
 	const handleAddSupplier = async () => {
 		if (!inputName || !inputEmail) return message.warning('Please enter both Name and Email!');
 
+		const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+		if (!emailRegex.test(inputEmail)) {
+			return message.error('Please enter a valid email address!');
+		}
+
 		const newId = uuid();
 		try {
 			await axios.post('/odata/v4/admin/Suppliers', {
@@ -127,8 +136,8 @@ function App() {
 			setInputEmail('');
 			message.success('Supplier added!');
 		} catch (error) {
-			console.error("Error adding Supplier:", error);
-			message.error('Failed to add Supplier');
+			console.error("Error adding supplier:", error);
+			message.error('Failed to add supplier');
 		}
 	};
 
@@ -158,14 +167,40 @@ function App() {
 		}
 	};
 
+	const handleEditSupplier = (record) => {
+		setEditingSupplier(record);
+		editForm.setFieldsValue({
+			name: record.name,
+			email: record.email
+		});
+		setEditModalOpen(true);
+	};
+
+	const handleSaveEdit = async () => {
+		try {
+			const values = await editForm.validateFields();
+			await axios.patch(`/odata/v4/admin/Suppliers(${editingSupplier.key})`, {
+				name: values.name,
+				email: values.email
+			});
+			message.success('Supplier updated!');
+			setEditModalOpen(false);
+			// Refresh local state
+			setSuppliers(prev => prev.map(s => s.key === editingSupplier.key ? { ...s, ...values } : s));
+		} catch (e) {
+			console.error("Edit failed", e);
+			message.error("Failed to update supplier.");
+		}
+	};
+
 	const handleDeleteSupplier = async (key) => {
 		try {
 			await axios.delete(`/odata/v4/admin/Suppliers(${key})`);
-			setSuppliers(prev => prev.filter(item => item.key !== key));
+			setSuppliers(prevSuppliers => prevSuppliers.filter(item => item.key !== key));
 			message.success('Supplier deleted successfully');
 		} catch (error) {
-			console.error("Error deleting Supplier:", error);
-			message.error('Failed to delete Supplier');
+			console.error("Error deleting supplier:", error);
+			message.error('Failed to delete supplier');
 		}
 	};
 
@@ -227,6 +262,7 @@ function App() {
 			title: 'Action', key: 'action', render: (_, record) => (
 				<Space>
 					<Button type="primary" size="small" icon={<SendOutlined />} onClick={() => handlePreSend(record)}>Send Invite</Button>
+					<Button size="small" icon={<EditOutlined />} onClick={() => handleEditSupplier(record)}>Edit</Button>
 					<Popconfirm title="Delete?" onConfirm={() => handleDeleteSupplier(record.key)}><Button danger size="small" icon={<DeleteOutlined />}>Delete</Button></Popconfirm>
 				</Space>
 			)
@@ -271,7 +307,7 @@ function App() {
 		}}>
 			<Card style={{ width: '95%', maxWidth: '1100px', borderRadius: '12px', height: '90vh', display: 'flex', flexDirection: 'column', background: 'rgba(255, 255, 255, 0.95)', boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1)' }} styles={{ body: { flex: 1, overflow: 'auto' } }}>
 				<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-					<Title level={3} style={{ margin: 0, color: '#1890ff' }}>Supplier Management</Title>
+					<Title level={3} style={{ margin: 0, color: '#1890ff' }}>Schwarz Supplier Management System</Title>
 				</div>
 
 				<Tabs activeKey={activeTab} onChange={setActiveTab} type="card" size="large" items={[
@@ -280,19 +316,18 @@ function App() {
 						children: (
 							<>
 								<div style={{ background: '#fff', padding: '16px', marginBottom: '20px', border: '1px solid #eee', borderRadius: 8 }}>
-									<div style={{ display: 'flex', justifyContent: 'space-between' }}>
-										<Space>
-											<span style={{ fontWeight: 'bold' }}>Add Supplier:</span>
-											<Input placeholder="Name" prefix={<UserOutlined />} value={inputName} onChange={(e) => setInputName(e.target.value)} style={{ width: 180 }} />
-											<Input placeholder="Email" prefix={<MailOutlined />} value={inputEmail} onChange={(e) => setInputEmail(e.target.value)} style={{ width: 220 }} />
-											<Button type="primary" icon={<PlusOutlined />} onClick={handleAddSupplier}>Add</Button>
-										</Space>
-										<Space>
-											<Button icon={<ExportOutlined />} onClick={() => setExportModalVisible(true)}>Export Encrypted</Button>
-											<Button icon={<ImportOutlined />} onClick={() => document.getElementById('importInput').click()}>Import CSV</Button>
-											<input id="importInput" type="file" accept=".csv" style={{ display: 'none' }} onChange={handleImport} />
-										</Space>
-									</div>
+									<Space wrap>
+										<span style={{ fontWeight: 'bold' }}>Add Supplier:</span>
+										<Input placeholder="Name" prefix={<UserOutlined />} value={inputName} onChange={(e) => setInputName(e.target.value)} style={{ width: 180 }} />
+										<Input placeholder="Email" prefix={<MailOutlined />} value={inputEmail} onChange={(e) => setInputEmail(e.target.value)} style={{ width: 220 }} />
+										<Button type="primary" icon={<PlusOutlined />} onClick={handleAddSupplier}>Add</Button>
+										
+										<Divider type="vertical" style={{ height: '24px', margin: '0 8px' }} />
+										
+										<Tooltip title="Export to Encrypted 7z"><Button icon={<ExportOutlined />} onClick={() => setExportModalVisible(true)}>Export</Button></Tooltip>
+										<Tooltip title="Import from CSV"><Button icon={<ImportOutlined />} onClick={() => document.getElementById('importInput').click()}>Import</Button></Tooltip>
+										<input id="importInput" type="file" accept=".csv" style={{ display: 'none' }} onChange={handleImport} />
+									</Space>
 								</div>
 								<Table columns={supplierColumns} dataSource={suppliers} pagination={false} rowKey="key" />
 							</>
@@ -482,6 +517,23 @@ function App() {
 						value={exportPassword}
 						onChange={e => setExportPassword(e.target.value)}
 					/>
+				</Modal>
+
+				<Modal
+					title="Edit Supplier"
+					open={editModalOpen}
+					onCancel={() => setEditModalOpen(false)}
+					onOk={handleSaveEdit}
+					okText="Save Changes"
+				>
+					<Form form={editForm} layout="vertical">
+						<Form.Item name="name" label="Supplier Name" rules={[{ required: true }]}>
+							<Input prefix={<UserOutlined />} placeholder="Name" />
+						</Form.Item>
+						<Form.Item name="email" label="Email" rules={[{ required: true, type: 'email' }]}>
+							<Input prefix={<MailOutlined />} placeholder="Email" />
+						</Form.Item>
+					</Form>
 				</Modal>
 
 			</Card>

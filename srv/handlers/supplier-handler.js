@@ -36,7 +36,12 @@ async function sendInvite(req) {
         const Submissions = cds.entities('my.sms').Submissions;
         const newID = cds.utils.uuid();
         const submissionID = cds.utils.uuid();
-        const trackingUrl = `http://localhost:4004/public/visit/${newID}`;
+        
+        // Dynamic URL generation for Local vs Cloud
+        const isLocal = !process.env.VCAP_APPLICATION;
+        // In local, backend is 4004. In cloud, use the APP_URI or default to request host if possible
+        const baseUrl = isLocal ? 'http://localhost:4004' : `https://${req.headers.host}`; 
+        const trackingUrl = `${baseUrl}/public/visit/${newID}`;
 
         const oldCodes = await SELECT.from(DbAccessCodes).where({ email: supplierEmail });
         for (const old of oldCodes) {
@@ -148,9 +153,11 @@ async function checkStaleInvites() {
 
         // Find codes created > 24h ago AND not yet notified
         const staleInvites = await SELECT.from(DbAccessCodes).where({
-            createdAt: { '<': twentyFourHoursAgo.toISOString() },
-            adminNotified: false
-        });
+        // Use string reference for robustness
+        // const staleInvites = await SELECT.from('my.sms.AccessCodes').where({
+        //     createdAt: { '<': twentyFourHoursAgo.toISOString() },
+        //     adminNotified: false
+        // });
 
         if (staleInvites.length > 0) {
             console.log(`[Monitor] Found ${staleInvites.length} stale invites.`);
@@ -164,7 +171,7 @@ async function checkStaleInvites() {
             await sendStaleInviteAlert(staleInvites.length, supplierListHtml, adminLink);
 
             const idsToObject = staleInvites.map(v => v.ID);
-            await UPDATE(DbAccessCodes).set({ adminNotified: true }).where({ ID: { in: idsToObject } });
+            await UPDATE('my.sms.AccessCodes').set({ adminNotified: true }).where({ ID: { in: idsToObject } });
             
             console.log(`[Monitor] Notification sent for ${idsToObject.length} suppliers.`);
         } else {

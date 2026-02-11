@@ -30,16 +30,17 @@
 	"cds": {
 		"requires": {
 			"db": {
-				"kind": "sqlite",
-				"model": [
-					"db",
-					"srv"
-				]
+				"kind": "hana"
+			},
+			"[development]": {
+				"db": {
+					"kind": "sqlite",
+					"credentials": {
+						"url": "db.sqlite"
+					}
+				}
 			},
 			"[production]": {
-				"db": {
-					"kind": "hana"
-				},
 				"auth": "xsuaa"
 			},
 			"destinations": true,

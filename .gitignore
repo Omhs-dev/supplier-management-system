@@ -38,3 +38,8 @@ mta_archives/
 *.env
 
 resources/
+
+mta-op-*/
+db.sqlite*
+*.sqlite-shm
+*.sqlite-wal

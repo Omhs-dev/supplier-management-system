@@ -198,8 +198,14 @@ cds.on('bootstrap', (app) => {
                 const { Submissions } = cds.entities('my.sms');
                 await cds.run(UPDATE(Submissions).set({ status: 'Expired_Limit' }).where({ ID: record.submissionID, status: 'Sent' }));
             }
-            res.redirect("http://localhost:5174/");
-            // res.redirect("https://port5174-workspaces-ws-dk1l2.eu30.applicationstudio.cloud.sap/");
+            
+            // Dynamic Redirect: Local (Vite) vs Cloud (AppRouter)
+            const isLocal = !process.env.VCAP_APPLICATION;
+            const redirectUrl = isLocal 
+                ? "http://localhost:5174/" 
+                : "/supplier-portal/index.html"; 
+                
+            res.redirect(redirectUrl);
         } catch (err) {
             console.error("Visit tracking error:", err);
             res.status(500).send("System Error");
