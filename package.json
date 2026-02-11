@@ -8,10 +8,16 @@
     "@cap-js/postgres": "^2",
     "@sap/cds": "^9",
     "@sap/xssec": "^4",
+    "7zip-bin": "^5.2.0",
     "antd": "^6.2.3",
     "axios": "^1.13.4",
+    "csv-parser": "^3.2.0",
     "dotenv": "^17.2.3",
-    "express": "^4"
+    "express": "^4",
+    "json2csv": "^6.0.0-alpha.2",
+    "multer": "^2.0.2",
+    "node-7z": "^3.0.0",
+    "uuid": "^13.0.0"
   },
   "devDependencies": {
     "@cap-js/sqlite": "^2",

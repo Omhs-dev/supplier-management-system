@@ -4,9 +4,15 @@
   "description": "A simple CAP project.",
   "dependencies": {
     "@sap/cds": "^9",
+    "7zip-bin": "^5.2.0",
+    "csv-parser": "^3.2.0",
     "dotenv": "^17.2.4",
     "express": "^4",
-    "nodemailer": "^8.0.1"
+    "json2csv": "^6.0.0-alpha.2",
+    "multer": "^2.0.2",
+    "node-7z": "^3.0.0",
+    "nodemailer": "^8.0.1",
+    "uuid": "^13.0.0"
   },
   "devDependencies": {
     "@cap-js/sqlite": "^2"

@@ -2,12 +2,126 @@
 require('dotenv').config();
 const cds = require('@sap/cds');
 const express = require('express');
+const multer = require('multer');
+const { Parser } = require('json2csv');
+const csvParse = require('csv-parser');
+const Seven = require('node-7z');
+const sevenBin = require('7zip-bin');
+const fs = require('fs');
+const path = require('path');
+const { v4: uuidv4 } = require('uuid');
+
+const upload = multer({ dest: 'uploads/' });
 
 cds.on('bootstrap', (app) => {
 
     app.use(express.json({ limit: '10mb' }));
     app.use(express.text({ limit: '10mb' }));
     app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+    // --- IMPORT CSV ---
+    app.post('/import-vendors', upload.single('file'), async (req, res) => {
+        try {
+            if (!req.file) return res.status(400).send('No file uploaded');
+
+            const results = [];
+            fs.createReadStream(req.file.path)
+                .pipe(csvParse())
+                .on('data', (data) => results.push(data))
+                .on('end', async () => {
+                    const { Vendors } = cds.entities('my.grconfirmation');
+                    
+                    try {
+                        // Assuming CSV headers: ID,name,email
+                        // If ID is missing or new, generate one.
+                        // Actually, CSV export includes ID.
+                        // We can use UPSERT or INSERT. 
+                        // Let's iterate and upsert.
+                        
+                        await cds.tx(req, async (tx) => {
+                            for (const row of results) {
+                                if (row.name && row.email) {
+                                    const id = row.ID || uuidv4();
+                                    // Basic UPSERT check
+                                    const exists = await tx.run(SELECT.one.from(Vendors).where({ID: id}));
+                                    if(exists) {
+                                        await tx.run(UPDATE(Vendors).set({name: row.name, email: row.email}).where({ID: id}));
+                                    } else {
+                                        await tx.run(INSERT.into(Vendors).entries({
+                                            ID: id,
+                                            name: row.name,
+                                            email: row.email
+                                        }));
+                                    }
+                                }
+                            }
+                        });
+
+                        // Cleanup
+                        fs.unlinkSync(req.file.path);
+                        res.json({ message: `Successfully imported ${results.length} vendors.` });
+                    } catch (dbError) {
+                        console.error("DB Import Error", dbError);
+                        res.status(500).send("Database error during import: " + dbError.message);
+                        fs.unlinkSync(req.file.path);
+                    }
+                });
+
+        } catch (err) {
+            console.error(err);
+            res.status(500).send('Import failed');
+        }
+    });
+
+    // --- EXPORT 7Z w/ PASSWORD ---
+    app.post('/export-vendors', async (req, res) => {
+        try {
+            const { password } = req.body;
+            if (!password) return res.status(400).send("Password required for encryption");
+
+            const { Vendors } = cds.entities('my.grconfirmation');
+            const vendors = await cds.run(SELECT.from(Vendors));
+            
+            const fields = ['ID', 'name', 'email'];
+            const json2csvParser = new Parser({ fields });
+            const csvData = json2csvParser.parse(vendors);
+
+            const tempId = uuidv4();
+            const tempDir = path.join(__dirname, '..', 'temp');
+            if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir);
+
+            const csvPath = path.join(tempDir, `vendors_${tempId}.csv`);
+            const zipPath = path.join(tempDir, `vendors_${tempId}.7z`);
+
+            fs.writeFileSync(csvPath, csvData);
+
+            const myStream = Seven.add(zipPath, csvPath, {
+                password: password,
+                $bin: sevenBin.path7za,
+                recursive: true
+            });
+
+            myStream.on('end', () => {
+                res.download(zipPath, 'vendors_encrypted.7z', (err) => {
+                    // Cleanup
+                    if(fs.existsSync(csvPath)) fs.unlinkSync(csvPath);
+                    if(fs.existsSync(zipPath)) fs.unlinkSync(zipPath);
+                });
+            });
+
+            myStream.on('error', (err) => {
+                console.error("7z error:", err);
+                res.status(500).send("Compression failed");
+                 // Cleanup
+                if(fs.existsSync(csvPath)) fs.unlinkSync(csvPath);
+                if(fs.existsSync(zipPath)) fs.unlinkSync(zipPath);
+            });
+
+        } catch (err) {
+            console.error(err);
+            res.status(500).send("Export failed");
+        }
+    });
 
     app.get('/public/visit/:id', async (req, res) => {
         try {
@@ -51,7 +165,7 @@ cds.on('bootstrap', (app) => {
             }
             
             if (record.failedAttempts >= 3) {
-                 return res.status(403).send(`
+                return res.status(403).send(`
                     <!DOCTYPE html>
                     <html>
                     <head>
