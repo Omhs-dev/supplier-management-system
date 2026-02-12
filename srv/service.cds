@@ -12,7 +12,7 @@ service SupplierService {
     // entity AccessCodes as projection on my.AccessCodes;
 
     action sendInvite(supplierEmail: String, supplierName: String, accessCode: String) returns String;
-    action verifyAccessCode(email: String, code: String) returns String;
+    action verifyAccessCode(email: String, code: String, token: String) returns String;
 }
 
 /* Admin Service (For Internal Use Only) 
