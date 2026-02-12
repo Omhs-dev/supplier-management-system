@@ -62,49 +62,49 @@ modules:
 
   - name: Schwarz-Supplier-Management-System-app-deployer
     type: com.sap.application.content
-    path: .
+    path: resources
     requires:
       - name: Schwarz-Supplier-Management-System-html5-repo-host
         parameters:
           content-target: true
     build-parameters:
-      build-result: resources
+      build-result: .
       requires:
         - name: admin-portal
           artifacts:
             - admin-portal.zip
-          target-path: resources/
+          target-path: ./
         - name: supplier-portal
           artifacts:
             - supplier-portal.zip
-          target-path: resources/
+          target-path: ./
 
   - name: admin-portal
     type: html5
     path: app/admin-portal
     build-parameters:
-      build-result: dist
+      build-result: .
       builder: custom
       commands:
         - npm install
         - npm run build
         - cp xs-app.json dist/xs-app.json
         - cp manifest.json dist/manifest.json
-        - bash -c "cd dist && zip -r admin-portal.zip . -x admin-portal.zip"
+        - bash -c "cd dist && zip -r ../admin-portal.zip * && cd .."
       supported-platforms: []
 
   - name: supplier-portal
     type: html5
     path: app/supplier-portal
     build-parameters:
-      build-result: dist
+      build-result: .
       builder: custom
       commands:
         - npm install
         - npm run build
         - cp xs-app.json dist/xs-app.json
         - cp manifest.json dist/manifest.json
-        - bash -c "cd dist && zip -r supplier-portal.zip . -x supplier-portal.zip"
+        - bash -c "cd dist && zip -r ../supplier-portal.zip * && cd .."
       supported-platforms: []
 
 
