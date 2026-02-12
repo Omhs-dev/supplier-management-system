@@ -39,6 +39,12 @@ async function createSubmission(req) {
         if (!cleanedItems || cleanedItems.length === 0) {
             return req.reject(400, "No valid items provided for submission.");
         }
+
+        const hasFileMeta = !!(req.data.fileName || req.data.mediaType);
+        const hasFileContent = !!req.data.content;
+        if (hasFileMeta && !hasFileContent) {
+            return req.reject(400, "Uploaded file is still processing. Please wait a moment and submit again.");
+        }
         
         // file checks
         const { fileName, mediaType, buffer } = assertPdfUpload({

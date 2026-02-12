@@ -14,6 +14,18 @@ const upload = multer({ dest: 'uploads/' });
 
 cds.on('bootstrap', (app) => {
 
+    app.use((req, res, next) => {
+        res.header('Access-Control-Allow-Origin', '*');
+        res.header('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+        res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-supplier-email, x-access-code');
+
+        if (req.method === 'OPTIONS') {
+            return res.sendStatus(204);
+        }
+
+        next();
+    });
+
     app.get('/', (req, res) => {
         res.status(200).send('SRV Service is running. Use /adminportal or /supplierportal via Router.');
     });
@@ -60,7 +72,6 @@ cds.on('bootstrap', (app) => {
                             }
                         });
 
-                        // Cleanup
                         fs.unlinkSync(req.file.path);
                         res.json({ message: `Successfully imported ${results.length} suppliers.` });
                     } catch (dbError) {
@@ -126,16 +137,98 @@ cds.on('bootstrap', (app) => {
         }
     });
 
+    app.get('/download-submission/:id', async (req, res) => {
+        try {
+            const rawId = decodeURIComponent(req.params.id || '');
+            const submissionId = rawId.replace(/^guid'/i, '').replace(/'$/, '');
+            const { Submissions } = cds.entities('my.sms');
+
+            const record = await cds.run(
+                SELECT.one.from(Submissions)
+                    .columns('ID', 'fileName', 'mediaType', 'content')
+                    .where({ ID: submissionId })
+            );
+
+            if (!record) {
+                return res.status(404).send('Submission not found');
+            }
+
+            if (!record.content) {
+                return res.status(404).send('No file content found');
+            }
+
+            let fileBuffer;
+            if (Buffer.isBuffer(record.content)) {
+                fileBuffer = record.content;
+            } else if (typeof record.content === 'string') {
+                fileBuffer = Buffer.from(record.content, 'base64');
+            } else if (record.content?.type === 'Buffer' && Array.isArray(record.content.data)) {
+                fileBuffer = Buffer.from(record.content.data);
+            }
+
+            if (!fileBuffer || fileBuffer.length === 0) {
+                return res.status(404).send('No file content found');
+            }
+
+            const mediaType = record.mediaType || 'application/pdf';
+            const fileName = record.fileName || `submission-${record.ID}.pdf`;
+
+            res.setHeader('Content-Type', mediaType);
+            res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(fileName)}"`);
+            return res.status(200).send(fileBuffer);
+        } catch (err) {
+            console.error('Download submission error:', err);
+            return res.status(500).send('Download failed');
+        }
+    });
+
     app.get('/public/visit/:id', async (req, res) => {
         try {
             const { id } = req.params;
+            const nonce = typeof req.query.n === 'string' ? req.query.n : '';
             const { AccessCodes } = cds.entities('my.sms');
+
+            const renderExpiredCard = (title, messageHtml) => `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="utf-8">
+                    <title>${title}</title>
+                    <style>
+                        body { margin: 0; padding: 0; background-color: #f0f2f5; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; height: 100vh; display: flex; justify-content: center; align-items: center; }
+                        .card { background: white; width: 400px; padding: 24px; border-radius: 8px; text-align: center; border: 1px solid #0070f2; box-shadow: 0 1px 2px -2px rgba(0, 0, 0, 0.16), 0 3px 6px 0 rgba(0, 0, 0, 0.12), 0 5px 12px 4px rgba(0, 0, 0, 0.09); }
+                        .icon { margin-bottom: 20px; }
+                        h3 { margin: 0 0 0.5em; color: #0070f2; font-weight: 600; font-size: 24px; }
+                        p { margin: 0 0 1em; color: rgba(0, 0, 0, 0.45); font-size: 14px; line-height: 1.5; }
+                    </style>
+                </head>
+                <body>
+                    <div class="card">
+                        <div class="icon">
+                            <svg viewBox="64 64 896 896" focusable="false" width="48" height="48" fill="#0070f2" aria-hidden="true"><path d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372zM464 336a48 48 0 1096 0 48 48 0 10-96 0zm72 112h-48c-4.4 0-8 3.6-8 8v272c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V456c0-4.4-3.6-8-8-8z"></path></svg>
+                        </div>
+                        <h3>${title}</h3>
+                        <p>${messageHtml}</p>
+                    </div>
+                </body>
+                </html>
+            `;
 
             const record = await cds.run(SELECT.one.from(AccessCodes).where({ ID: id }));
 
 			console.log("record found status: ", !!record)
             if (!record) {
-                return res.status(404).send("Link invalid or expired.");
+                return res.status(403).send(renderExpiredCard(
+                    "Link Expired",
+                    "This link has already been used and is no longer valid.<br>Please contact support@schwarz.de to request a new link."
+                ));
+            }
+
+            if (!nonce || record.linkNonce !== nonce) {
+                return res.status(403).send(renderExpiredCard(
+                    "Invalid Link",
+                    "This invitation link is invalid or has expired.<br>Please contact support@schwarz.de to request a new link."
+                ));
             }
 
 			// check if Link clicked more than 3 times
@@ -160,7 +253,7 @@ cds.on('bootstrap', (app) => {
                                 <svg viewBox="64 64 896 896" focusable="false" width="48" height="48" fill="#0070f2" aria-hidden="true"><path d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372zM464 336a48 48 0 1096 0 48 48 0 10-96 0zm72 112h-48c-4.4 0-8 3.6-8 8v272c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V456c0-4.4-3.6-8-8-8z"></path></svg>
                             </div>
                             <h3>Link Expired</h3>
-                            <p>This link has exceeded the maximum number of clicks.<br>Please contact support@exemple.com to request a new Link.</p>
+                            <p>This link has exceeded the maximum number of clicks.<br>Please contact support@schwarz.de to request a new Link.</p>
                         </div>
                     </body>
                     </html>
@@ -203,13 +296,34 @@ cds.on('bootstrap', (app) => {
                 await cds.run(UPDATE(Submissions).set({ status: 'Expired_Limit' }).where({ ID: record.submissionID, status: 'Sent' }));
             }
             
-            // Dynamic Redirect: Local (Vite) vs Cloud (AppRouter)
             const isLocal = !process.env.VCAP_APPLICATION;
-            const redirectUrl = isLocal 
-                ? "http://localhost:5174/" 
-                : "/supplierportal/index.html"; 
-                
-            res.redirect(redirectUrl);
+            let portalUrl;
+            if (isLocal) {
+                portalUrl = "http://localhost:5174/";
+            } else if (process.env.SUPPLIER_PORTAL_URL) {
+                portalUrl = process.env.SUPPLIER_PORTAL_URL;
+            } else {
+                const host = req.headers.host || '';
+                const portalHost = host.replace('schwarz-supplier-management-system-srv', 'supplier-portal-web');
+                portalUrl = `https://${portalHost}/`;
+            }
+
+            const safePortalUrl = String(portalUrl).replace(/"/g, '&quot;');
+            return res.status(200).send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Supplier Portal</title>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #f0f2f5; }
+    .shell { width: 100%; height: 100%; border: 0; }
+  </style>
+</head>
+<body>
+  <iframe class="shell" src="${safePortalUrl}" referrerpolicy="no-referrer"></iframe>
+</body>
+</html>`);
         } catch (err) {
             console.error("Visit tracking error:", err);
             res.status(500).send("System Error");

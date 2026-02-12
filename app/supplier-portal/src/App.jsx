@@ -11,6 +11,11 @@ import {
 import { v4 as uuid } from "uuid";
 import axios from 'axios';
 
+const isStandalonePortal = window.location.hostname.includes('admin-portal-web') || window.location.hostname.includes('supplier-portal-web');
+axios.defaults.baseURL = isStandalonePortal
+	? 'https://dev-tum42-mc1bdzza-dev-schwarz-supplier-management-system-srv.cfapps.eu30.hana.ondemand.com'
+	: '';
+
 const { Title, Text } = Typography;
 const { Step } = Steps;
 const { Option } = Select;
@@ -78,17 +83,19 @@ function App() {
 	const handleFileChange = (info) => {
 		let newFileList = [...info.fileList];
 		newFileList = newFileList.slice(-1);
-		if (newFileList.length > 0 && newFileList[0].originFileObj) {
-			const file = newFileList[0].originFileObj;
-			const reader = new FileReader();
-			reader.readAsDataURL(file);
-			reader.onload = () => {
-				const base64Content = reader.result.split(',')[1];
-				file.base64Content = base64Content;
-			};
-		}
 		setFileList(newFileList);
 	};
+
+	const readFileAsBase64 = (file) => new Promise((resolve, reject) => {
+		const reader = new FileReader();
+		reader.onload = () => {
+			const result = String(reader.result || '');
+			const idx = result.indexOf(',');
+			resolve(idx >= 0 ? result.slice(idx + 1) : result);
+		};
+		reader.onerror = () => reject(new Error('Failed to read file'));
+		reader.readAsDataURL(file);
+	});
 
 	const handleAddItem = () => {
 		setItems([...items, { key: Date.now(), goodsName: '', quantity: '', unit: '' }]);
@@ -134,13 +141,24 @@ function App() {
 			setUploading(true);
 			const hasFile = fileList.length > 0;
 			const file = hasFile ? fileList[0] : null;
+			let fileBase64 = null;
+			let fileName = null;
+			let mediaType = null;
+
+			if (hasFile) {
+				const rawFile = file.originFileObj || file;
+				fileBase64 = await readFileAsBase64(rawFile);
+				fileName = rawFile.name || file.name || null;
+				mediaType = rawFile.type || 'application/pdf';
+			}
+
 			const payload = {
 				supplierName: verifiedSupplierName,
 				submissionDate: new Date().toISOString(),
 				userTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-				fileName: hasFile ? file.name : null,
-				mediaType: hasFile ? (file.type || 'application/pdf') : null,
-				content: hasFile ? file.originFileObj.base64Content : null,
+				fileName,
+				mediaType,
+				content: fileBase64,
 				items: items.map(item => ({
 					ID: uuid(),
 					goodsName: item.goodsName,

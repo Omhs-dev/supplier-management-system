@@ -48,7 +48,20 @@ function assertEmail(value, field = "supplierEmail") {
 	// conservative email pattern (good enough for validation gate)
 	const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 	if (!ok) throw badRequest(`${field} invalid email`);
-	return s.toLowerCase();
+	const normalized = s.toLowerCase();
+	const domain = normalized.split("@")[1] || "";
+	const blockedDomains = new Set([
+		"example.com",
+		"example.org",
+		"example.net",
+		"test",
+		"invalid",
+		"localhost"
+	]);
+	if (blockedDomains.has(domain)) {
+		throw badRequest(`${field} uses a non-deliverable domain`);
+	}
+	return normalized;
 }
 
 function assertAccessCode(value, field = "accessCode") {

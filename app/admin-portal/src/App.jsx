@@ -13,6 +13,11 @@ import axios from 'axios';
 import { v4 as uuid } from "uuid";
 import { Divider } from 'antd';
 
+const isStandalonePortal = window.location.hostname.includes('admin-portal-web') || window.location.hostname.includes('supplier-portal-web');
+axios.defaults.baseURL = isStandalonePortal
+	? 'https://dev-tum42-mc1bdzza-dev-schwarz-supplier-management-system-srv.cfapps.eu30.hana.ondemand.com'
+	: '';
+
 const { Title, Text, Paragraph } = Typography;
 
 function App() {
@@ -222,26 +227,37 @@ function App() {
 		setDetailModalOpen(true);
 	};
 
+	const handleDeleteSubmission = async (id) => {
+		try {
+			await axios.delete(`/odata/v4/admin/Submissions(${id})`);
+			setSubmissions(prev => prev.filter(item => item.ID !== id));
+			if (currentDetail?.ID === id) {
+				setDetailModalOpen(false);
+				setCurrentDetail(null);
+			}
+			message.success('Submission deleted successfully');
+		} catch (error) {
+			console.error("Error deleting submission:", error);
+			message.error('Failed to delete submission');
+		}
+	};
+
 	const handleDownloadPdf = async (record) => {
 		const targetRecord = record || currentDetail;
 		if (!targetRecord?.ID) return message.error("Record ID missing");
 		const hideLoading = message.loading("Downloading file...", 0);
 		try {
-			const res = await axios.get(`/odata/v4/admin/Submissions(${targetRecord.ID})?$select=content,fileName,mediaType`);
-			const fileData = res.data;
-			if (!fileData.content) {
-				hideLoading();
-				return message.warning("No file content found.");
-			}
-			const byteCharacters = atob(fileData.content);
-			const byteNumbers = new Array(byteCharacters.length);
-			for (let i = 0; i < byteCharacters.length; i++) { byteNumbers[i] = byteCharacters.charCodeAt(i); }
-			const byteArray = new Uint8Array(byteNumbers);
-			const blob = new Blob([byteArray], { type: fileData.mediaType || 'application/pdf' });
+			const res = await axios.get(`/download-submission/${encodeURIComponent(targetRecord.ID)}`, {
+				responseType: 'blob'
+			});
+			const blob = res.data;
+			const contentDisposition = res.headers?.['content-disposition'] || '';
+			const fileNameMatch = /filename="?([^";]+)"?/i.exec(contentDisposition);
+			const downloadName = fileNameMatch ? decodeURIComponent(fileNameMatch[1]) : (targetRecord.fileName || 'submission.pdf');
 			const url = window.URL.createObjectURL(blob);
 			const link = document.createElement('a');
 			link.href = url;
-			link.setAttribute('download', fileData.fileName || `submission.pdf`);
+			link.setAttribute('download', downloadName);
 			document.body.appendChild(link);
 			link.click();
 			document.body.removeChild(link);
@@ -251,7 +267,12 @@ function App() {
 		} catch (e) {
 			hideLoading();
 			console.log("Error: ", e.message)
-			message.error("Download failed.");
+			const blobText = await e?.response?.data?.text?.();
+			if (blobText) {
+				message.error(blobText);
+			} else {
+				message.error("Download failed.");
+			}
 		}
 	}
 
@@ -289,7 +310,15 @@ function App() {
 				<Tooltip title={`Download ${r.fileName}`}><Button type="dashed" shape="circle" icon={<DownloadOutlined />} style={{ color: '#1890ff', borderColor: '#1890ff' }} onClick={(e) => { e.stopPropagation(); handleDownloadPdf(r); }} /></Tooltip>
 			) : <Text type="secondary">-</Text>
 		},
-		{ title: 'Action', key: 'action', align: 'center', render: (_, record) => <Button type="primary" ghost size="small" icon={<EyeOutlined />} onClick={() => handleViewDetail(record)}>Details</Button> }
+		{ title: 'Action', key: 'action', align: 'center', render: (_, record) => <Button type="primary" ghost size="small" icon={<EyeOutlined />} onClick={() => handleViewDetail(record)}>Details</Button> },
+		{
+			title: 'Delete', key: 'delete', align: 'center',
+			render: (_, record) => (
+				<Popconfirm title="Delete this submission?" onConfirm={() => handleDeleteSubmission(record.ID)}>
+					<Button danger size="small" icon={<DeleteOutlined />}>Delete</Button>
+				</Popconfirm>
+			)
+		}
 	];
 
 	const itemDetailColumns = [
