@@ -9,6 +9,7 @@ entity Submissions {
     fileName : String(200);
     mediaType : String(100);
     content : LargeBinary;
+    contentBase64 : LargeString;
     items : Composition of many SubmissionItems on items.parent = $self;
 }
 

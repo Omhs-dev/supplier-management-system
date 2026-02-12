@@ -48,19 +48,28 @@ function App() {
 		if (!exportPassword) return message.warning("Password required!");
 		try {
 			const res = await axios.post('/export-suppliers', { password: exportPassword }, { responseType: 'blob' });
+			const contentDisposition = res.headers?.['content-disposition'] || '';
+			const fileNameMatch = /filename="?([^";]+)"?/i.exec(contentDisposition);
+			const downloadName = fileNameMatch ? decodeURIComponent(fileNameMatch[1]) : 'suppliers_export.csv';
 			const url = window.URL.createObjectURL(new Blob([res.data]));
 			const link = document.createElement('a');
 			link.href = url;
-			link.setAttribute('download', 'suppliers_encrypted.7z');
+			link.setAttribute('download', downloadName);
 			document.body.appendChild(link);
 			link.click();
 			document.body.removeChild(link);
+			window.URL.revokeObjectURL(url);
 			setExportModalVisible(false);
 			setExportPassword('');
 			message.success("Export successful!");
 		} catch (e) {
 			console.log("Error: ", e.message)
-			message.error("Export failed.");
+			const blobText = await e?.response?.data?.text?.();
+			if (blobText) {
+				message.error(blobText);
+			} else {
+				message.error("Export failed.");
+			}
 		}
 	};
 

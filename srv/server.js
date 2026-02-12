@@ -109,6 +109,28 @@ cds.on('bootstrap', (app) => {
 
             fs.writeFileSync(csvPath, csvData);
 
+            const cleanupTempFiles = () => {
+                if (fs.existsSync(csvPath)) fs.unlinkSync(csvPath);
+                if (fs.existsSync(zipPath)) fs.unlinkSync(zipPath);
+            };
+
+            const sendCsvFallback = () => {
+                if (res.headersSent) return;
+                res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+                res.setHeader('Content-Disposition', `attachment; filename="suppliers_${tempId}.csv"`);
+                res.status(200).send(csvData);
+                cleanupTempFiles();
+            };
+
+            try {
+                if (fs.existsSync(sevenBin.path7za)) {
+                    fs.chmodSync(sevenBin.path7za, 0o755);
+                }
+            } catch (chmodErr) {
+                console.error("7z chmod error:", chmodErr);
+                return sendCsvFallback();
+            }
+
             const myStream = Seven.add(zipPath, csvPath, {
                 password: password,
                 $bin: sevenBin.path7za,
@@ -117,18 +139,13 @@ cds.on('bootstrap', (app) => {
 
             myStream.on('end', () => {
                 res.download(zipPath, 'suppliers_encrypted.7z', (err) => {
-                    // Cleanup
-                    if(fs.existsSync(csvPath)) fs.unlinkSync(csvPath);
-                    if(fs.existsSync(zipPath)) fs.unlinkSync(zipPath);
+                    cleanupTempFiles();
                 });
             });
 
             myStream.on('error', (err) => {
                 console.error("7z error:", err);
-                res.status(500).send("Compression failed");
-                 // Cleanup
-                if(fs.existsSync(csvPath)) fs.unlinkSync(csvPath);
-                if(fs.existsSync(zipPath)) fs.unlinkSync(zipPath);
+                sendCsvFallback();
             });
 
         } catch (err) {
@@ -145,7 +162,7 @@ cds.on('bootstrap', (app) => {
 
             const record = await cds.run(
                 SELECT.one.from(Submissions)
-                    .columns('ID', 'fileName', 'mediaType', 'content')
+                    .columns('ID', 'fileName', 'mediaType', 'content', 'contentBase64')
                     .where({ ID: submissionId })
             );
 
@@ -153,7 +170,7 @@ cds.on('bootstrap', (app) => {
                 return res.status(404).send('Submission not found');
             }
 
-            if (!record.content) {
+            if (!record.content && !record.contentBase64) {
                 return res.status(404).send('No file content found');
             }
 
@@ -164,6 +181,8 @@ cds.on('bootstrap', (app) => {
                 fileBuffer = Buffer.from(record.content, 'base64');
             } else if (record.content?.type === 'Buffer' && Array.isArray(record.content.data)) {
                 fileBuffer = Buffer.from(record.content.data);
+            } else if (typeof record.contentBase64 === 'string') {
+                fileBuffer = Buffer.from(record.contentBase64, 'base64');
             }
 
             if (!fileBuffer || fileBuffer.length === 0) {

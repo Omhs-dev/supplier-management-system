@@ -88,7 +88,7 @@ function assertPdfUpload({ fileName, mediaType, contentBase64 }) {
 	const type = trimToNull(mediaType);
 	let b64 = trimToNull(contentBase64);
 
-	if (!b64) return { fileName: null, mediaType: null, buffer: null };
+	if (!b64) return { fileName: null, mediaType: null, buffer: null, base64: null };
 
 	if (!name) throw badRequest("fileName is required when content is provided");
 	if (!/\.pdf$/i.test(name)) throw badRequest("fileName must end with .pdf");
@@ -117,7 +117,7 @@ function assertPdfUpload({ fileName, mediaType, contentBase64 }) {
 	// 	throw badRequest("File content is not a valid PDF");
 	// }
 
-	return { fileName: name, mediaType: type, buffer };
+	return { fileName: name, mediaType: type, buffer, base64: b64 };
 }
 
 function validateItems(items) {
