@@ -1,30 +1,42 @@
 const fs = require('fs');
 const path = require('path');
-const { Parser } = require('json2csv');
+const cds = require('@sap/cds');
 
 const CSV_PATH = path.join(__dirname, '../../db/data/my.sms-Suppliers.csv');
+
+function toCsvCell(value) {
+    return String(value ?? '')
+        .replaceAll('"', '')
+        .replace(/[\r\n]+/g, ' ')
+        .replaceAll(',', ' ')
+        .trim();
+}
+
+function buildSuppliersCsvRows(suppliers) {
+    const header = 'ID,name,email';
+    if (!suppliers || suppliers.length === 0) return `${header}\n`;
+
+    const rows = suppliers.map((supplier) => {
+        const id = toCsvCell(supplier.ID);
+        const name = toCsvCell(supplier.name);
+        const email = toCsvCell(supplier.email);
+        return `${id},${name},${email}`;
+    });
+
+    return `${header}\n${rows.join('\n')}\n`;
+}
 
 async function syncSuppliersToCsv(srv) {
     // Only run in local environment
     if (process.env.VCAP_APPLICATION) return;
 
     try {
-        const { Suppliers } = srv.entities;
-        // Fetch ALL suppliers for full sync
-        const suppliers = await srv.run(SELECT.from(Suppliers));
+        const DbSuppliers = cds.entities('my.sms').Suppliers;
+        const suppliers = await cds.run(SELECT.from(DbSuppliers));
 
-        if (!suppliers || suppliers.length === 0) {
-            // Keep header if empty?
-            fs.writeFileSync(CSV_PATH, 'ID,name,email\n');
-            return;
-        }
-
-        const fields = ['ID', 'name', 'email'];
-        // quote: '' removes quotes (assuming no commas in data) which fits HANA import better
-        const json2csvParser = new Parser({ fields, quote: '' }); 
-        const csv = json2csvParser.parse(suppliers);
-        
-        fs.writeFileSync(CSV_PATH, csv);
+        const csv = buildSuppliersCsvRows(suppliers);
+        console.log(`[Admin] Writing CSV content preview: ${csv.substring(0, 100)}...`);
+        fs.writeFileSync(CSV_PATH, csv, 'utf8');
         console.log(`[Admin] Synced ${suppliers.length} suppliers to CSV at ${CSV_PATH}`);
     } catch (error) {
         console.error("[Admin] Failed to sync CSV:", error);

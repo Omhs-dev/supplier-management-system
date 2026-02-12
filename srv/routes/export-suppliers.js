@@ -12,6 +12,12 @@ router.post('/', async (req, res) => {
         const { password } = req.body;
         if (!password) return res.status(400).send("Password required for encryption");
 
+        try {
+            fs.chmodSync(sevenBin.path7za, 0o755);
+        } catch (_) {
+            // ignore if chmod is not needed or not permitted
+        }
+
         const { Suppliers } = cds.entities('my.sms');
         const suppliers = await cds.run(SELECT.from(Suppliers));
         
@@ -36,9 +42,13 @@ router.post('/', async (req, res) => {
         });
 
         myStream.on('end', () => {
+            res.setHeader('Content-Type', 'application/x-7z-compressed');
             res.download(zipPath, 'suppliers_encrypted.7z', (err) => {
                 if(fs.existsSync(csvPath)) fs.unlinkSync(csvPath);
                 if(fs.existsSync(zipPath)) fs.unlinkSync(zipPath);
+                if (err && !res.headersSent) {
+                    res.status(500).send('Failed to download exported file');
+                }
             });
         });
 

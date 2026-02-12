@@ -18,6 +18,11 @@ axios.defaults.baseURL = isStandalonePortal
 	? 'https://dev-tum42-mc1bdzza-dev-schwarz-supplier-management-system-srv.cfapps.eu30.hana.ondemand.com'
 	: '';
 
+const isLocalDev = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+const isViteDevPort = window.location.port === '5173' || window.location.port === '5174';
+const backendPublicBaseUrl = axios.defaults.baseURL || (isLocalDev && isViteDevPort ? 'http://localhost:4004' : `${window.location.protocol}//${window.location.host}`);
+const schwarzLogoUrl = `${backendPublicBaseUrl}/schwarz-logo/SchwarzDigits_Logo_primary_horizontal_pos_RGB.png`;
+
 const { Title, Text, Paragraph } = Typography;
 
 function App() {
@@ -39,6 +44,9 @@ function App() {
 
 	const [exportModalVisible, setExportModalVisible] = useState(false);
 	const [exportPassword, setExportPassword] = useState('');
+	const [importModalVisible, setImportModalVisible] = useState(false);
+	const [importPassword, setImportPassword] = useState('');
+	const [pendingImportFile, setPendingImportFile] = useState(null);
 
 	const [editModalOpen, setEditModalOpen] = useState(false);
 	const [editingSupplier, setEditingSupplier] = useState(null);
@@ -50,7 +58,7 @@ function App() {
 			const res = await axios.post('/export-suppliers', { password: exportPassword }, { responseType: 'blob' });
 			const contentDisposition = res.headers?.['content-disposition'] || '';
 			const fileNameMatch = /filename="?([^";]+)"?/i.exec(contentDisposition);
-			const downloadName = fileNameMatch ? decodeURIComponent(fileNameMatch[1]) : 'suppliers_export.csv';
+			const downloadName = fileNameMatch ? decodeURIComponent(fileNameMatch[1]) : 'suppliers_encrypted.7z';
 			const url = window.URL.createObjectURL(new Blob([res.data]));
 			const link = document.createElement('a');
 			link.href = url;
@@ -73,12 +81,26 @@ function App() {
 		}
 	};
 
-	const handleImport = async (e) => {
+	const handleImportSelect = async (e) => {
 		const file = e.target.files[0];
 		if (!file) return;
+		if (!file.name.toLowerCase().endsWith('.7z')) {
+			message.error('Only .7z file is supported.');
+			e.target.value = null;
+			return;
+		}
+		setPendingImportFile(file);
+		setImportModalVisible(true);
+		e.target.value = null;
+	};
+
+	const handleImportConfirm = async () => {
+		if (!pendingImportFile) return message.warning('Please select a 7z file first.');
+		if (!importPassword) return message.warning('Please enter import password.');
 
 		const formData = new FormData();
-		formData.append('file', file);
+		formData.append('file', pendingImportFile);
+		formData.append('password', importPassword);
 
 		const hide = message.loading("Importing...", 0);
 		try {
@@ -87,13 +109,16 @@ function App() {
 			});
 			hide();
 			message.success("Import successful!");
+			setImportModalVisible(false);
+			setImportPassword('');
+			setPendingImportFile(null);
 			fetchSuppliers();
 		} catch (err) {
 			hide();
 			console.log("Error: ", err.message)
-			message.error("Import failed.");
+			const backendMsg = typeof err?.response?.data === 'string' ? err.response.data : '';
+			message.error(backendMsg || "Import failed.");
 		}
-		e.target.value = null; // reset input
 	};
 
 	useEffect(() => {
@@ -175,7 +200,10 @@ function App() {
 			setActiveTab('2');
 			fetchSubmissions(true);
 		} catch (error) {
-			message.error('Failed: ' + error.message);
+			const backendMsg = error?.response?.data?.error?.message
+				|| error?.response?.data?.message
+				|| (typeof error?.response?.data === 'string' ? error.response.data : '');
+			message.error(backendMsg || ('Failed: ' + error.message));
 		} finally {
 			setSendingEmail(false);
 		}
@@ -346,6 +374,13 @@ function App() {
 			<Card style={{ width: '95%', maxWidth: '1100px', borderRadius: '12px', height: '90vh', display: 'flex', flexDirection: 'column', background: 'rgba(255, 255, 255, 0.95)', boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1)' }} styles={{ body: { flex: 1, overflow: 'auto' } }}>
 				<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
 					<Title level={3} style={{ margin: 0, color: '#1890ff' }}>Schwarz Supplier Management System</Title>
+					<div style={{ height: 60, display: 'flex', alignItems: 'center', marginRight: 40 }}>
+						<img
+							src={schwarzLogoUrl}
+							alt="Schwarz IT"
+							style={{ height: 60, width: 200, objectFit: 'contain', display: 'block' }}
+						/>
+					</div>
 				</div>
 
 				<Tabs activeKey={activeTab} onChange={setActiveTab} type="card" size="large" items={[
@@ -363,8 +398,8 @@ function App() {
 										<Divider type="vertical" style={{ height: '24px', margin: '0 8px' }} />
 										
 										<Tooltip title="Export to Encrypted 7z"><Button icon={<ExportOutlined />} onClick={() => setExportModalVisible(true)}>Export</Button></Tooltip>
-										<Tooltip title="Import from CSV"><Button icon={<ImportOutlined />} onClick={() => document.getElementById('importInput').click()}>Import</Button></Tooltip>
-										<input id="importInput" type="file" accept=".csv" style={{ display: 'none' }} onChange={handleImport} />
+										<Tooltip title="Import from encrypted 7z"><Button icon={<ImportOutlined />} onClick={() => document.getElementById('importInput').click()}>Import</Button></Tooltip>
+										<input id="importInput" type="file" accept=".7z" style={{ display: 'none' }} onChange={handleImportSelect} />
 									</Space>
 								</div>
 								<Table columns={supplierColumns} dataSource={suppliers} pagination={false} rowKey="key" />
@@ -554,6 +589,26 @@ function App() {
 						placeholder="Enter encryption password"
 						value={exportPassword}
 						onChange={e => setExportPassword(e.target.value)}
+					/>
+				</Modal>
+
+				<Modal
+					title="Import Encrypted Suppliers"
+					open={importModalVisible}
+					onCancel={() => {
+						setImportModalVisible(false);
+						setImportPassword('');
+						setPendingImportFile(null);
+					}}
+					onOk={handleImportConfirm}
+					okText="Import"
+				>
+					<Alert type="info" showIcon message="Only encrypted .7z file is supported. Password is required." style={{ marginBottom: 15 }} />
+					{pendingImportFile && <Paragraph type="secondary" style={{ marginBottom: 12 }}>Selected: {pendingImportFile.name}</Paragraph>}
+					<Input.Password
+						placeholder="Enter archive password"
+						value={importPassword}
+						onChange={e => setImportPassword(e.target.value)}
 					/>
 				</Modal>
 

@@ -13,6 +13,7 @@ service SupplierService {
 
     action sendInvite(supplierEmail: String, supplierName: String, accessCode: String) returns String;
     action verifyAccessCode(email: String, code: String, token: String) returns String;
+    action validateToken(token: String) returns Boolean;
 }
 
 /* Admin Service (For Internal Use Only) 

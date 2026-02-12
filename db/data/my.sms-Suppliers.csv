@@ -1,11 +1,6 @@
-"ID","name","email"
-"00000000-0000-0000-0000-000000000000","Global Parts Inc","contact@globalparts.com"
-"05b979e9-af2d-4a41-84e6-83c05af7ec56","Milk GmbH","callmexin.yu@gmail.com"
-"0f655b86-9a3f-4347-bfb6-ff10bdf6357b","omsh","hsouleyomar@gmail.com"
-"11111111-1111-1111-1111-111111111111","Paper Supplier","Supplier@example.com"
-"20afabdb-94b6-4230-a3a6-ddee8fcd7a4d","Fruit GmbH","mengxibitan.yu@gmail.com"
-"22222222-2222-2222-2222-222222222222","Toy Supplier","Supplier@example.com"
-"33333333-3333-3333-3333-333333333333","Wood Supplier","Supplier@example.com"
-"44444444-4444-4444-4444-444444444444","Water Supplier","Supplier@example.com"
-"55555555-5555-5555-5555-555555555555","Beer Supplier","Supplier@example.com"
-"99999999-9999-9999-9999-999999999999","Top Supplies Ltd","top@supplies.com"
+ID,name,email
+448a81c4-ee68-4c31-b093-3336447bbaaf,Milk GmbH,milkgmbh@gmx.de
+cea65dc8-fd43-493d-913e-c4c4bb151dff,Omsh Gmbh,hsouleyomar@gmail.com
+efe35a91-5ce7-499a-be5f-593d7bc8049e,Fruit GmbH,mengxibitan.yu@gmail.com
+ab5bab81-bd76-44dc-8ccc-ac4c1db88d21,Toy Supplier,meyu@student.42heilbronn.de
+2491d7e8-c791-438e-804a-4eb2aab3ea2e,Beer Supplier,callmexin.yu@gmail.com

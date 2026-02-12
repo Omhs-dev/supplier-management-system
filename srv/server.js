@@ -1,6 +1,11 @@
-require('dotenv').config();
 const cds = require('@sap/cds');
 const express = require('express');
+const path = require('path');
+const dotenv = require('dotenv');
+
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
+dotenv.config({ path: path.resolve(__dirname, '.env') });
+dotenv.config({ path: path.resolve(__dirname, './env.runtime') });
 
 // Import modular routes
 const importSuppliers = require('./routes/import-suppliers');
@@ -8,6 +13,8 @@ const exportSuppliers = require('./routes/export-suppliers');
 const publicVisit = require('./routes/public-visit');
 
 cds.on('bootstrap', (app) => {
+
+    app.use('/schwarz-logo', express.static(path.join(__dirname, 'public', 'schwarz-logo')));
 
     app.use((req, res, next) => {
         res.header('Access-Control-Allow-Origin', '*');

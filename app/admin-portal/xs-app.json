@@ -1,6 +1,6 @@
 {
   "welcomeFile": "index.html",
-  "authenticationMethod": "none",
+  "authenticationMethod": "route",
   "routes": [
   ]
 }

@@ -1,12 +1,12 @@
 {
-  "authenticationMethod": "none",
+  "authenticationMethod": "route",
   "welcomeFile": "/adminportal",
   "routes": [
     {
       "source": "^/adminportal/index.html$",
       "target": "/",
       "destination": "admin-portal-web",
-      "authenticationType": "none"
+      "authenticationType": "xsuaa"
     },
     {
       "source": "^/supplierportal/index.html$",
@@ -18,7 +18,7 @@
       "source": "^/adminportal(.*)$",
       "target": "$1",
       "destination": "admin-portal-web",
-      "authenticationType": "none"
+      "authenticationType": "xsuaa"
     },
     {
       "source": "^/supplierportal(.*)$",

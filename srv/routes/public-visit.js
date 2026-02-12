@@ -1,6 +1,39 @@
 const cds = require('@sap/cds');
 const router = require('express').Router();
 
+function getSupplierPortalBaseUrl(req) {
+    if (process.env.SUPPLIER_PORTAL_URL) {
+        return process.env.SUPPLIER_PORTAL_URL.replace(/\/$/, '');
+    }
+
+    const isLocal = !process.env.VCAP_APPLICATION;
+    if (isLocal) return 'http://localhost:5174';
+
+    const host = String(req.get('host') || '').trim();
+    const origin = String(req.get('origin') || '').trim();
+
+    const swapToSupplierHost = (value) => value
+        .replace('schwarz-supplier-management-system-srv', 'supplier-portal-web')
+        .replace('admin-portal-web', 'supplier-portal-web');
+
+    if (host) {
+        const swappedHost = swapToSupplierHost(host);
+        return `https://${swappedHost}`;
+    }
+
+    if (origin) {
+        try {
+            const url = new URL(origin);
+            url.hostname = swapToSupplierHost(url.hostname);
+            return `${url.protocol}//${url.host}`.replace(/\/$/, '');
+        } catch (e) {
+            // ignore malformed origin and fall through
+        }
+    }
+
+    return 'https://localhost';
+}
+
 router.get('/visit/:id', async (req, res) => {
     try {
         const { id } = req.params;
@@ -14,7 +47,26 @@ router.get('/visit/:id', async (req, res) => {
 
         console.log("record found status: ", !!record)
         if (!record) {
-            return res.status(404).send("Link invalid or expired.");
+            return res.status(404).send(`<!DOCTYPE html>
+            <html>
+            <head>
+                <meta charset="utf-8">
+                <title>Link Invalid</title>
+                <style>
+                    body { margin: 0; padding: 0; background-color: #f0f2f5; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; height: 100vh; display: flex; justify-content: center; align-items: center; }
+                    .card { background: white; width: 400px; padding: 24px; border-radius: 8px; text-align: center; border: 1px solid #ff4d4f; box-shadow: 0 1px 2px -2px rgba(0, 0, 0, 0.16), 0 3px 6px 0 rgba(0, 0, 0, 0.12), 0 5px 12px 4px rgba(0, 0, 0, 0.09); }
+                    h3 { margin: 0 0 0.5em; color: #ff4d4f; font-weight: 600; font-size: 24px; }
+                    p { margin: 0 0 1em; color: rgba(0, 0, 0, 0.45); font-size: 14px; line-height: 1.5; }
+                </style>
+            </head>
+            <body>
+                <div class="card">
+                    <h3>Link Invalid</h3>
+                    <p>This secure link is invalid or does not exist.</p>
+                    <p>Please check your URL or contact support to request a new link.</p>
+                </div>
+            </body>
+            </html>`);
         }
 
         if (isLinkExpired) {
@@ -104,10 +156,8 @@ router.get('/visit/:id', async (req, res) => {
             await cds.run(UPDATE(Submissions).set({ status: 'Expired_Limit' }).where({ ID: record.submissionID, status: 'Sent' }));
         }
 
-        const isLocal = !process.env.VCAP_APPLICATION;
-        const redirectUrl = isLocal 
-            ? `http://localhost:5174/?id=${id}` 
-            : `/supplier-portal/index.html?id=${id}`; 
+        const supplierPortalBaseUrl = getSupplierPortalBaseUrl(req);
+        const redirectUrl = `${supplierPortalBaseUrl}/?id=${encodeURIComponent(id)}`;
 
         res.redirect(redirectUrl);
     } catch (err) {

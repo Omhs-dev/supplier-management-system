@@ -77,8 +77,31 @@ async function sendInvite(req) {
         return "Invite sent";
 
     } catch (error) {
-        console.error("❌ SendInvite Error:", error);
-        req.error(500, "Send invite failed");
+        const message = String(error?.message || "");
+        console.error("❌ SendInvite Error:", {
+            code: error?.code,
+            responseCode: error?.responseCode,
+            message,
+            stack: error?.stack
+        });
+
+        if (error?.statusCode && Number.isInteger(error.statusCode)) {
+            return reject(req, error.statusCode, message || "Send invite failed");
+        }
+
+        if (error?.responseCode === 550 || error?.responseCode === 553 || /recipient|mailbox unavailable|user unknown/i.test(message)) {
+            return reject(req, 400, "Recipient email address was rejected by mail server");
+        }
+
+        if (error?.code === 'EAUTH' || /invalid login|authentication failed/i.test(message)) {
+            return reject(req, 502, "Email service authentication failed");
+        }
+
+        if (error?.code === 'ECONNECTION' || error?.code === 'ETIMEDOUT' || error?.code === 'ESOCKET') {
+            return reject(req, 503, "Email service is temporarily unavailable");
+        }
+
+        return reject(req, 500, "Send invite failed");
     }
 }
 
@@ -181,8 +204,38 @@ async function checkStaleInvites() {
     }
 }
 
+async function validateToken(req) {
+    const { token } = req.data;
+    if (!token) return reject(req, 400, "Missing token");
+
+    try {
+        const { AccessCodes } = cds.entities('my.sms');
+        const record = await SELECT.one.from(AccessCodes).where({ ID: token });
+
+        if (!record) {
+            return reject(req, 404, "Invalid token");
+        }
+        
+        const now = new Date();
+        const created = new Date(record.createdAt);
+        if ((now - created) > 1000 * 60 * 60 * 24) { // 24h
+             return reject(req, 403, "Token expired");
+        }
+
+        if (record.visitCount >= 3) {
+             return reject(req, 403, "Token usage limit exceeded");
+        }
+
+        return true;
+    } catch (error) {
+        console.error("ValidateToken Error:", error);
+        return reject(req, 500, "Validation check failed");
+    }
+}
+
 module.exports = {
 	sendInvite,
 	verifyAccessCode,
+    validateToken,
 	checkStaleInvites
 };

@@ -10,6 +10,8 @@ build-parameters:
       commands:
         - npm ci
         - npx cds build --production
+        - sh -c "if [ -f srv/.env ]; then cp srv/.env gen/srv/.env; fi"
+        - sh -c "if [ -f srv/.env ]; then cp srv/.env gen/srv/srv/env.runtime; fi"
 modules:
   - name: Schwarz-Supplier-Management-System-srv
     type: nodejs

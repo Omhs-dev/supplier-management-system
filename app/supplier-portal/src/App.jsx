@@ -16,6 +16,9 @@ axios.defaults.baseURL = isStandalonePortal
 	? 'https://dev-tum42-mc1bdzza-dev-schwarz-supplier-management-system-srv.cfapps.eu30.hana.ondemand.com'
 	: '';
 
+const backendPublicBaseUrl = axios.defaults.baseURL || `${window.location.protocol}//${window.location.host}`;
+const schwarzLogoUrl = `${backendPublicBaseUrl}/schwarz-logo/SchwarzDigits_Logo_primary_horizontal_pos_RGB.png`;
+
 const { Title, Text } = Typography;
 const { Step } = Steps;
 const { Option } = Select;
@@ -35,13 +38,33 @@ function App() {
 	const [uploading, setUploading] = useState(false);
 	const [form] = Form.useForm();
 	const [loginForm] = Form.useForm();
+	const [isLinkInvalid, setIsLinkInvalid] = useState(false);
+	const [linkErrorMsg, setLinkErrorMsg] = useState('');
 	
 	useEffect(() => {
-		const urlParams = new URLSearchParams(window.location.search);
-		const tokenId = urlParams.get('id');
-		if (!tokenId) {
-			message.error("Access Denied: Missing secure token. Please use the link provided in your email.", 10);
-		}
+		const validateLink = async () => {
+			const urlParams = new URLSearchParams(window.location.search);
+			const tokenId = urlParams.get('id');
+			if (!tokenId) {
+				setIsLinkInvalid(true);
+				setLinkErrorMsg("Access Denied: Missing secure token.");
+				return;
+			}
+
+			try {
+				await axios.post('/odata/v4/supplier/validateToken', { token: tokenId });
+			} catch (error) {
+				setIsLinkInvalid(true);
+				if (error.response && error.response.status === 404) {
+					setLinkErrorMsg("This secure link is invalid or does not exist.");
+				} else if (error.response && error.response.status === 403) {
+					setLinkErrorMsg("This secure link has expired or exceeded usage limits.");
+				} else {
+					setLinkErrorMsg("Unable to validate link. Please try again.");
+				}
+			}
+		};
+		validateLink();
 	}, []);
 
 	useEffect(() => {
@@ -57,6 +80,29 @@ function App() {
 		}
 		return () => clearTimeout(timer);
 	}, [isVerified]);
+    
+	if (isLinkInvalid) {
+		return (
+			<div style={{
+				height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center',
+				backgroundColor: '#f0f2f5', fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
+			}}>
+				<div style={{
+					background: 'white', width: '400px', padding: '24px', borderRadius: '8px',
+					textAlign: 'center', border: '1px solid #ff4d4f',
+					boxShadow: '0 1px 2px -2px rgba(0, 0, 0, 0.16), 0 3px 6px 0 rgba(0, 0, 0, 0.12), 0 5px 12px 4px rgba(0, 0, 0, 0.09)'
+				}}>
+					<h3 style={{ margin: '0 0 0.5em', color: '#ff4d4f', fontWeight: 600, fontSize: '24px' }}>Link Invalid</h3>
+					<p style={{ margin: '0 0 1em', color: 'rgba(0, 0, 0, 0.45)', fontSize: '14px', lineHeight: '1.5' }}>
+						{linkErrorMsg || "This secure link is invalid or does not exist."}
+					</p>
+					<p style={{ margin: '0 0 1em', color: 'rgba(0, 0, 0, 0.45)', fontSize: '14px', lineHeight: '1.5' }}>
+						Please check your URL or contact support to request a new link.
+					</p>
+				</div>
+			</div>
+		);
+	}
 	const handleVerify = async (values) => {
 		const urlParams = new URLSearchParams(window.location.search);
 		const tokenId = urlParams.get('id');
@@ -253,7 +299,10 @@ function App() {
 		return (
 			<div style={{ height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center', background: '#f0f2f5' }}>
 				<Card style={{ width: 400 }}>
-					<Title level={3} style={{ textAlign: 'center' }}>Security Check</Title>
+					<div style={{ height: 32, marginBottom: 16, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+						<img src={schwarzLogoUrl} alt="Schwarz IT" style={{ height: 32, width: 'auto', objectFit: 'contain', display: 'block' }} />
+					</div>
+					<Title level={3} style={{ textAlign: 'center' }}>Supplier Login</Title>
 					<Form form={loginForm} onFinish={handleVerify} layout="vertical">
 						<Form.Item name="email" rules={[{ required: true }]}><Input prefix={<MailOutlined />} placeholder="Email" /></Form.Item>
 						<Form.Item name="code" rules={[{ required: true }]}><Input.Password prefix={<LockOutlined />} placeholder="Code" /></Form.Item>
@@ -267,7 +316,10 @@ function App() {
 	return (
 		<div style={{ padding: '40px 20px', background: '#f0f2f5', minHeight: '100vh' }}>
 			<Card style={{ maxWidth: 800, margin: '0 auto' }}>
-				<Title level={2} style={{ textAlign: 'center' }}>Upload Portal</Title>
+				<div style={{ height: 34, marginBottom: 10, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+					<img src={schwarzLogoUrl} alt="Schwarz IT" style={{ height: 34, width: 'auto', objectFit: 'contain', display: 'block' }} />
+				</div>
+				<Title level={2} style={{ textAlign: 'center' }}>Supplier Portal</Title>
 				<Steps current={currentStep} style={{ marginBottom: 40 }}>
 					<Step title="Fill" /><Step title="Review" /><Step title="Done" />
 				</Steps>
