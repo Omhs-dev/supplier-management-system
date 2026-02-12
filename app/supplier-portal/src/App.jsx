@@ -30,6 +30,15 @@ function App() {
 	const [uploading, setUploading] = useState(false);
 	const [form] = Form.useForm();
 	const [loginForm] = Form.useForm();
+	
+	useEffect(() => {
+		const urlParams = new URLSearchParams(window.location.search);
+		const tokenId = urlParams.get('id');
+		if (!tokenId) {
+			message.error("Access Denied: Missing secure token. Please use the link provided in your email.", 10);
+		}
+	}, []);
+
 	useEffect(() => {
 		let timer;
 		if (isVerified) {
@@ -44,10 +53,19 @@ function App() {
 		return () => clearTimeout(timer);
 	}, [isVerified]);
 	const handleVerify = async (values) => {
+		const urlParams = new URLSearchParams(window.location.search);
+		const tokenId = urlParams.get('id');
+
+		if (!tokenId) {
+			return message.error("Missing secure link token. Please use the link from your email.");
+		}
+
 		const hide = message.loading('Verifying...', 0);
 		try {
 			const res = await axios.post('/odata/v4/supplier/verifyAccessCode', {
-				email: values.email, code: values.code
+				email: values.email, 
+				code: values.code,
+				token: tokenId
 			});
 
 			const result = JSON.parse(res.data.value);

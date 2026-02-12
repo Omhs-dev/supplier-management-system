@@ -84,18 +84,25 @@ async function verifyAccessCode(req) {
 
     const lim = inviteLimiter.allow(`verify:${ip}`, 5, 60_000); 
     if (!lim.ok) return reject(req, 429, "Too many attempts. Please wait.");
-    
-    let { email, code } = req.data;
+
+    let { email, code, token } = req.data;
     email = email ? email.trim() : '';
     code = code ? code.trim() : '';
+    token = token ? token.trim() : '';
 
     const DbAccessCodes = cds.entities('my.sms').AccessCodes;
     const DbSubmissions = cds.entities('my.sms').Submissions;
 
-    const record = await SELECT.one.from(DbAccessCodes).where({ email: email });
+    // First check if token (ID) exists
+    const record = await SELECT.one.from(DbAccessCodes).where({ ID: token });
 
     if (!record) {
-        return JSON.stringify({ valid: false, error: "Invalid Email or Code" });
+        return JSON.stringify({ valid: false, error: "Invalid Link Token" });
+    }
+
+    // Verify email matches the token
+    if (record.email !== email) {
+        return JSON.stringify({ valid: false, error: "Email does not match the link token" });
     }
 
     if ((record.failedAttempts || 0) >= 3) {
