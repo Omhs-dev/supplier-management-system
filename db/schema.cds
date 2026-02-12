@@ -9,6 +9,7 @@ entity Submissions {
     fileName : String(200);
     mediaType : String(100);
     content : LargeBinary;
+    contentBase64 : LargeString;
     items : Composition of many SubmissionItems on items.parent = $self;
 }
 
@@ -23,7 +24,8 @@ entity SubmissionItems {
 entity AccessCodes {
     key ID: UUID;
     email : String(100);
-    code : String(10);
+    code : String(64);
+    linkNonce : String(64);
     supplierName : String(100);
     createdAt : DateTime;
     verifiedAt : DateTime;

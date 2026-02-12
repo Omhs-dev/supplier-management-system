@@ -4,7 +4,6 @@ version: 1.0.0
 description: "A simple CAP project."
 parameters:
   enable-parallel-deployments: true
-  deploy_mode: html5-repo
 build-parameters:
   before-all:
     - builder: custom
@@ -51,61 +50,61 @@ modules:
           name: srv-api # must be used in xs-app.json as well
           url: ~{srv-url}
           forwardAuthToken: true
+      - name: admin-portal-web-api
+        group: destinations
+        properties:
+          name: admin-portal-web
+          url: ~{url}
+          forwardAuthToken: false
+      - name: supplier-portal-web-api
+        group: destinations
+        properties:
+          name: supplier-portal-web
+          url: ~{url}
+          forwardAuthToken: false
       - name: Schwarz-Supplier-Management-System-auth
       - name: Schwarz-Supplier-Management-System-destination
-      - name: Schwarz-Supplier-Management-System-html5-runtime
     provides:
       - name: app-api
         properties:
           app-protocol: ${protocol}
           app-uri: ${default-uri}
 
-  - name: Schwarz-Supplier-Management-System-app-deployer
-    type: com.sap.application.content
-    path: resources
-    requires:
-      - name: Schwarz-Supplier-Management-System-html5-repo-host
-        parameters:
-          content-target: true
-    build-parameters:
-      build-result: .
-      requires:
-        - name: admin-portal
-          artifacts:
-            - admin-portal.zip
-          target-path: ./
-        - name: supplier-portal
-          artifacts:
-            - supplier-portal.zip
-          target-path: ./
-
-  - name: admin-portal
-    type: html5
+  - name: admin-portal-web
+    type: staticfile
     path: app/admin-portal
+    parameters:
+      memory: 128M
+      disk-quota: 256M
+      buildpack: staticfile_buildpack
     build-parameters:
-      build-result: .
       builder: custom
       commands:
         - npm install
         - npm run build
-        - cp xs-app.json dist/xs-app.json
-        - cp manifest.json dist/manifest.json
-        - bash -c "cd dist && zip -r ../admin-portal.zip * && cd .."
-      supported-platforms: []
+      build-result: dist
+    provides:
+      - name: admin-portal-web-api
+        properties:
+          url: ${default-url}
 
-  - name: supplier-portal
-    type: html5
+  - name: supplier-portal-web
+    type: staticfile
     path: app/supplier-portal
+    parameters:
+      memory: 128M
+      disk-quota: 256M
+      buildpack: staticfile_buildpack
     build-parameters:
-      build-result: .
       builder: custom
       commands:
         - npm install
         - npm run build
-        - cp xs-app.json dist/xs-app.json
-        - cp manifest.json dist/manifest.json
-        - bash -c "cd dist && zip -r ../supplier-portal.zip * && cd .."
-      supported-platforms: []
+      build-result: dist
+    provides:
+      - name: supplier-portal-web-api
+        properties:
+          url: ${default-url}
 
 
 resources:
@@ -136,15 +135,3 @@ resources:
     parameters:
       service: destination
       service-plan: lite
-
-  - name: Schwarz-Supplier-Management-System-html5-repo-host
-    type: org.cloudfoundry.managed-service
-    parameters:
-      service: html5-apps-repo
-      service-plan: app-host
-
-  - name: Schwarz-Supplier-Management-System-html5-runtime
-    type: org.cloudfoundry.managed-service
-    parameters:
-      service: html5-apps-repo
-      service-plan: app-runtime

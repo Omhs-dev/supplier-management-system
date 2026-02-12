@@ -48,7 +48,20 @@ function assertEmail(value, field = "supplierEmail") {
 	// conservative email pattern (good enough for validation gate)
 	const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 	if (!ok) throw badRequest(`${field} invalid email`);
-	return s.toLowerCase();
+	const normalized = s.toLowerCase();
+	const domain = normalized.split("@")[1] || "";
+	const blockedDomains = new Set([
+		"example.com",
+		"example.org",
+		"example.net",
+		"test",
+		"invalid",
+		"localhost"
+	]);
+	if (blockedDomains.has(domain)) {
+		throw badRequest(`${field} uses a non-deliverable domain`);
+	}
+	return normalized;
 }
 
 function assertAccessCode(value, field = "accessCode") {
@@ -75,7 +88,7 @@ function assertPdfUpload({ fileName, mediaType, contentBase64 }) {
 	const type = trimToNull(mediaType);
 	let b64 = trimToNull(contentBase64);
 
-	if (!b64) return { fileName: null, mediaType: null, buffer: null };
+	if (!b64) return { fileName: null, mediaType: null, buffer: null, base64: null };
 
 	if (!name) throw badRequest("fileName is required when content is provided");
 	if (!/\.pdf$/i.test(name)) throw badRequest("fileName must end with .pdf");
@@ -104,7 +117,7 @@ function assertPdfUpload({ fileName, mediaType, contentBase64 }) {
 	// 	throw badRequest("File content is not a valid PDF");
 	// }
 
-	return { fileName: name, mediaType: type, buffer };
+	return { fileName: name, mediaType: type, buffer, base64: b64 };
 }
 
 function validateItems(items) {

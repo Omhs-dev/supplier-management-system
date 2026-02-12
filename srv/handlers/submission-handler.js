@@ -9,6 +9,7 @@ async function createSubmission(req) {
         const authCode = req.headers['x-access-code'];
         const DbAccessCodes = cds.entities('my.sms').AccessCodes;
         const Submissions = cds.entities('my.sms').Submissions;
+        const SubmissionItems = cds.entities('my.sms').SubmissionItems;
 
         if (!authEmail || !authCode) {
             return req.reject(401, "Missing authentication headers");
@@ -39,9 +40,15 @@ async function createSubmission(req) {
         if (!cleanedItems || cleanedItems.length === 0) {
             return req.reject(400, "No valid items provided for submission.");
         }
+
+        const hasFileMeta = !!(req.data.fileName || req.data.mediaType);
+        const hasFileContent = !!req.data.content;
+        if (hasFileMeta && !hasFileContent) {
+            return req.reject(400, "Uploaded file is still processing. Please wait a moment and submit again.");
+        }
         
         // file checks
-        const { fileName, mediaType, buffer } = assertPdfUpload({
+        const { fileName, mediaType, base64 } = assertPdfUpload({
             fileName: req.data.fileName,
             mediaType: req.data.mediaType,
             contentBase64: req.data.content
@@ -53,10 +60,15 @@ async function createSubmission(req) {
 
         req.data.fileName = fileName;
         req.data.mediaType = mediaType;
-        req.data.content = buffer;
+        req.data.content = base64;
+        req.data.contentBase64 = base64;
 
         req.data.submissionDate = new Date().toISOString();
         req.data.status = 'Submitted';
+
+        if (!req.data.ID) {
+            req.data.ID = cds.utils.uuid();
+        }
 
         // Correctly link to existing submission if available
         if (authRecord.submissionID) {
@@ -67,7 +79,31 @@ async function createSubmission(req) {
             req.data.ID = authRecord.submissionID;
         }
 
-        await INSERT.into(Submissions).entries(req.data); // insert new (or re-insert updated)
+        const submissionId = req.data.ID;
+        const submissionEntry = {
+            ID: submissionId,
+            supplierName: req.data.supplierName,
+            submissionDate: req.data.submissionDate,
+            status: req.data.status,
+            userTimeZone: req.data.userTimeZone,
+            fileName: req.data.fileName,
+            mediaType: req.data.mediaType,
+            content: req.data.content ? Buffer.from(req.data.content, 'base64') : null,
+            contentBase64: req.data.contentBase64 || null
+        };
+
+        await INSERT.into(Submissions).entries(submissionEntry);
+
+        if (cleanedItems.length > 0) {
+            const itemEntries = cleanedItems.map((item) => ({
+                ID: item.ID || cds.utils.uuid(),
+                parent_ID: submissionId,
+                goodsName: item.goodsName,
+                quantity: item.quantity,
+                unit: item.unit
+            }));
+            await INSERT.into(SubmissionItems).entries(itemEntries);
+        }
         
         // Check if the supplier already has a submission in the system
 

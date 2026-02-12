@@ -44,14 +44,13 @@ This application streamlines the process of requesting and collecting data docum
 
 ```
 ├── app/
-│   ├── admin-portal/      # React Admin App (Vite)
-│   └── supplier-portal/     # React Supplier App (Vite)
-├── backend/               # Main Backend Logic
-│   ├── db/                # Database Schemas (CDS)
-│   ├── srv/               # Service Definitions & Handlers
-│   └── .env               # Environment Variables (Not committed)
-├── package.json           # Root Project Config
-└── mta.yaml               # Multi-Target Application Config (Deployment)
+│   ├── admin-portal/        # React Admin App (Vite)
+│   ├── supplier-portal/     # React Supplier App (Vite)
+│   └── router/              # SAP App Router
+├── db/                      # Database Schemas (CDS)
+├── srv/                     # Service Definitions & Handlers
+├── package.json             # Root Project Config
+└── mta.yaml                 # Multi-Target Application Config (Deployment)
 ```
 
 ## ⚙️ Setup & Installation
@@ -76,7 +75,7 @@ cd ../supplier-portal && npm install
 
 ### 2. Configure Environment
 
-Create a `.env` file in the `backend/` directory:
+Create a `.env` file in the project root directory:
 
 ```env
 GMAIL_USER=your-email@gmail.com
@@ -91,7 +90,6 @@ TEST_EMAIL=test-recipient@example.com
 1.  **Start the Backend**
     In the root directory:
     ```bash
-    cd backend
     cds watch
     ```
     The server typically runs on `http://localhost:4004`

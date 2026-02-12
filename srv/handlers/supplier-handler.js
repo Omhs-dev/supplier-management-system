@@ -1,4 +1,5 @@
 const cds = require('@sap/cds');
+const crypto = require('crypto');
 const { assertEmail, assertPlainText, assertAccessCode, escapeHtml } = require("../security/validate");
 const { SlidingWindowLimiter, FailureBlocker } = require("../security/abuse");
 const { getIp, reject, sha256 } = require("../utils/common");
@@ -36,12 +37,13 @@ async function sendInvite(req) {
         const Submissions = cds.entities('my.sms').Submissions;
         const newID = cds.utils.uuid();
         const submissionID = cds.utils.uuid();
+        const linkNonce = crypto.randomBytes(16).toString('hex');
         
         // Dynamic URL generation for Local vs Cloud
         const isLocal = !process.env.VCAP_APPLICATION;
         // In local, backend is 4004. In cloud, use the APP_URI or default to request host if possible
         const baseUrl = isLocal ? 'http://localhost:4004' : `https://${req.headers.host}`; 
-        const trackingUrl = `${baseUrl}/public/visit/${newID}`;
+        const trackingUrl = `${baseUrl}/public/visit/${newID}?n=${encodeURIComponent(linkNonce)}`;
 
         const oldCodes = await SELECT.from(DbAccessCodes).where({ email: supplierEmail });
         for (const old of oldCodes) {
@@ -64,6 +66,7 @@ async function sendInvite(req) {
             ID: newID,
             email: supplierEmail,
             code: sha256(accessCode),
+            linkNonce,
             supplierName: supplierName,
             createdAt: new Date().toISOString(),
             visitCount: 0,
@@ -71,11 +74,11 @@ async function sendInvite(req) {
         });
 
         await sendInviteEmails(supplierEmail, safeName, safeCode, trackingUrl);
-        return "Two emails sent & Old codes invalidated!";
+        return "Invite sent";
 
     } catch (error) {
         console.error("❌ SendInvite Error:", error);
-        req.error(500, "Failure: " + error.message);
+        req.error(500, "Send invite failed");
     }
 }
 

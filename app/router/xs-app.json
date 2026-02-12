@@ -1,31 +1,56 @@
 {
-  "authenticationMethod": "route",
-  "welcomeFile": "/adminportal/index.html",
+  "authenticationMethod": "none",
+  "welcomeFile": "/adminportal",
   "routes": [
+    {
+      "source": "^/adminportal/index.html$",
+      "target": "/",
+      "destination": "admin-portal-web",
+      "authenticationType": "none"
+    },
+    {
+      "source": "^/supplierportal/index.html$",
+      "target": "/",
+      "destination": "supplier-portal-web",
+      "authenticationType": "none"
+    },
+    {
+      "source": "^/adminportal(.*)$",
+      "target": "$1",
+      "destination": "admin-portal-web",
+      "authenticationType": "none"
+    },
+    {
+      "source": "^/supplierportal(.*)$",
+      "target": "$1",
+      "destination": "supplier-portal-web",
+      "authenticationType": "none"
+    },
     {
       "source": "^/odata/(.*)$",
       "target": "/odata/$1",
       "destination": "srv-api",
-      "authenticationType": "xsuaa",
+      "authenticationType": "none",
       "csrfProtection": true
+    },
+    {
+      "source": "^/export-suppliers(.*)$",
+      "target": "/export-suppliers$1",
+      "destination": "srv-api",
+      "authenticationType": "none",
+      "csrfProtection": false
     },
     {
       "source": "^/import-suppliers(.*)$",
       "target": "/import-suppliers$1",
       "destination": "srv-api",
-      "authenticationType": "xsuaa",
+      "authenticationType": "none",
       "csrfProtection": false
     },
     {
       "source": "^/user-api(.*)",
       "target": "$1",
       "service": "sap-approuter-userapi"
-    },
-    {
-      "source": "^/(.*)$",
-      "target": "$1",
-      "service": "html5-apps-repo-rt",
-      "authenticationType": "xsuaa"
     }
   ]
 }
