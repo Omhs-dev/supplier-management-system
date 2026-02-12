@@ -1,7 +1,7 @@
 require('dotenv').config();
 const cds = require('@sap/cds');
 const { sendInvite, verifyAccessCode, validateToken, checkStaleInvites } = require('./handlers/supplier-handler');
-const { createSubmission, formatSubmission, notifySubmission } = require('./handlers/submission-handler');
+const { createSubmission, formatSubmission } = require('./handlers/submission-handler');
 const { syncSuppliersToCsv } = require('./handlers/admin-handler');
 
 module.exports = cds.service.impl(async function () {
@@ -14,8 +14,6 @@ this.on('validateToken', validateToken);
     this.on('CREATE', 'Submissions', createSubmission);
 
     this.after('READ', 'Submissions', formatSubmission);
-
-    this.after('CREATE', 'Submissions', notifySubmission);
 
     // Admin Service Logic (Sync to CSV)
     if (this.name === 'AdminService' || this.name.endsWith('.AdminService')) {

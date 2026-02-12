@@ -163,42 +163,16 @@ async function sendSupplierConfirmation(supplierEmail, supplierName, fileName, i
     await sendMail(confirmationMail);
 }
 
-async function sendAdminNotification(submission) {
-    const mailOptions = {
-        from: `"Schwarz IT" <${gmailUser}>`,
-        to: testEMAIL,
-        subject: `[Submission Received] ID: ${submission.ID.substring(0, 8)}`,
-        html: buildEmailLayout({
-            title: 'Submission Notification',
-            contentHtml: `
-                <p>A new supplier submission has been received.</p>
-                <ul style="padding-left: 18px;">
-                    <li><strong>Submission ID:</strong> ${escapeHtml(submission.ID)}</li>
-                    <li><strong>Supplier:</strong> ${escapeHtml(submission.supplierName || '')}</li>
-                    <li><strong>File:</strong> ${escapeHtml(submission.fileName || 'No attachment')}</li>
-                </ul>
-            `
-        })
-    };
-    await sendMail(mailOptions);
-}
-
 async function sendStaleInviteAlert(staleInvitesCount, supplierListHtml, adminLink) {
     const mailOptionsNotify = {
         from: `"Schwarz IT" <${gmailUser}>`,
-        to: testEMAIL, // Notify Admin
+        to: gmailUser,
         subject: `[Alert] ${staleInvitesCount} Supplier(s) Pending > 24 Hours`,
         html: buildEmailLayout({
             title: 'Stale Invite Alert',
             contentHtml: `
                 <p>The following suppliers have not submitted data within 24 hours:</p>
-                <ul>${supplierListHtml}</ul>
-                <p style="margin-top: 20px;">
-                    <a href="${adminLink}" style="display:inline-block; background-color: #0070f2; color: #ffffff; padding: 10px 16px; text-decoration: none; border-radius: 6px;">
-                        Manage Suppliers & Resend Invites
-                    </a>
-                </p>
-            `
+                <ul>${supplierListHtml}</ul>`
         })
     };
     await sendMail(mailOptionsNotify);
@@ -207,6 +181,5 @@ async function sendStaleInviteAlert(staleInvitesCount, supplierListHtml, adminLi
 module.exports = {
     sendInviteEmails,
     sendSupplierConfirmation,
-    sendAdminNotification,
     sendStaleInviteAlert
 };

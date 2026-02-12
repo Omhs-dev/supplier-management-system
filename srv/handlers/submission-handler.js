@@ -1,7 +1,7 @@
 const cds = require('@sap/cds');
 const { assertPdfUpload, validateItems } = require("../security/validate");
 const { sha256 } = require("../utils/common");
-const { sendSupplierConfirmation, sendAdminNotification } = require("../utils/email");
+const { sendSupplierConfirmation } = require("../utils/email");
 
 async function createSubmission(req) {
     try {
@@ -133,13 +133,5 @@ async function formatSubmission(results) {
     }
 }
 
-async function notifySubmission(results) {
-    const submission = Array.isArray(results) ? results[0] : results;
-    if (!submission || !submission.ID) return;
 
-    try {
-        await sendAdminNotification(submission);
-    } catch (error) { console.error('[E-Mail Server] Failed:', error.message); }
-}
-
-module.exports = { createSubmission, formatSubmission, notifySubmission };
+module.exports = { createSubmission, formatSubmission };
