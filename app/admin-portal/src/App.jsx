@@ -14,13 +14,17 @@ import { v4 as uuid } from "uuid";
 import { Divider } from 'antd';
 
 const isStandalonePortal = window.location.hostname.includes('admin-portal-web') || window.location.hostname.includes('supplier-portal-web');
+// If standalone is false (which is true locally and in router deployment), axios.defaults.baseURL is empty string (relative)
 axios.defaults.baseURL = isStandalonePortal
 	? 'https://dev-tum42-mc1bdzza-dev-schwarz-supplier-management-system-srv.cfapps.eu30.hana.ondemand.com'
 	: '';
 
 const isLocalDev = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
 const isViteDevPort = window.location.port === '5173' || window.location.port === '5174';
-const backendPublicBaseUrl = axios.defaults.baseURL || (isLocalDev && isViteDevPort ? 'http://localhost:4004' : `${window.location.protocol}//${window.location.host}`);
+
+// For router deployment, window.location.host points to router, which we want.
+// Relative URL "/schwarz-logo/..." will hit the router.
+const backendPublicBaseUrl = axios.defaults.baseURL || (isLocalDev && isViteDevPort ? 'http://localhost:4004' : ''); 
 const schwarzLogoUrl = `${backendPublicBaseUrl}/schwarz-logo/SchwarzDigits_Logo_primary_horizontal_pos_RGB.png`;
 
 const { Title, Text, Paragraph } = Typography;

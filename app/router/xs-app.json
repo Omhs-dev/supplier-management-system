@@ -1,29 +1,17 @@
 {
   "authenticationMethod": "route",
-  "welcomeFile": "/adminportal",
+  "welcomeFile": "/adminportal/index.html",
   "routes": [
     {
-      "source": "^/adminportal/index.html$",
-      "target": "/",
-      "destination": "admin-portal-web",
+      "source": "^/adminportal/(.*)$",
+      "target": "$1",
+      "localDir": "resources/admin",
       "authenticationType": "xsuaa"
     },
     {
-      "source": "^/supplierportal/index.html$",
-      "target": "/",
-      "destination": "supplier-portal-web",
-      "authenticationType": "none"
-    },
-    {
-      "source": "^/adminportal(.*)$",
+      "source": "^/supplierportal/(.*)$",
       "target": "$1",
-      "destination": "admin-portal-web",
-      "authenticationType": "xsuaa"
-    },
-    {
-      "source": "^/supplierportal(.*)$",
-      "target": "$1",
-      "destination": "supplier-portal-web",
+      "localDir": "resources/supplier",
       "authenticationType": "none"
     },
     {
@@ -46,6 +34,18 @@
       "destination": "srv-api",
       "authenticationType": "none",
       "csrfProtection": false
+    },
+    {
+      "source": "^/schwarz-logo/(.*)$",
+      "target": "/schwarz-logo/$1",
+      "destination": "srv-api",
+      "authenticationType": "none"
+    },
+    {
+      "source": "^/public/(.*)$",
+      "target": "/public/$1",
+      "destination": "srv-api",
+      "authenticationType": "none"
     },
     {
       "source": "^/user-api(.*)",

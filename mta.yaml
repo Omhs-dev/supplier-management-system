@@ -12,6 +12,15 @@ build-parameters:
         - npx cds build --production
         - sh -c "if [ -f srv/.env ]; then cp srv/.env gen/srv/.env; fi"
         - sh -c "if [ -f srv/.env ]; then cp srv/.env gen/srv/srv/env.runtime; fi"
+        # Build Portals and Prepare Router
+        - sh -c "cd app/admin-portal && npm install && npm run build"
+        - sh -c "cd app/supplier-portal && npm install && npm run build"
+        - sh -c "mkdir -p gen/router/resources/admin"
+        - sh -c "mkdir -p gen/router/resources/supplier"
+        - sh -c "cp -r app/router/* gen/router/"
+        # Use find to copy contents to avoid glob issues if directories are empty/missing
+        - sh -c "cp -r app/admin-portal/dist/* gen/router/resources/admin/"
+        - sh -c "cp -r app/supplier-portal/dist/* gen/router/resources/supplier/"
 modules:
   - name: Schwarz-Supplier-Management-System-srv
     type: nodejs
@@ -40,7 +49,7 @@ modules:
 
   - name: Schwarz-Supplier-Management-System-router
     type: approuter.nodejs
-    path: app/router
+    path: gen/router
     parameters:
       keep-existing-routes: true
       disk-quota: 1024M
@@ -52,18 +61,6 @@ modules:
           name: srv-api # must be used in xs-app.json as well
           url: ~{srv-url}
           forwardAuthToken: true
-      - name: admin-portal-web-api
-        group: destinations
-        properties:
-          name: admin-portal-web
-          url: ~{url}
-          forwardAuthToken: false
-      - name: supplier-portal-web-api
-        group: destinations
-        properties:
-          name: supplier-portal-web
-          url: ~{url}
-          forwardAuthToken: false
       - name: Schwarz-Supplier-Management-System-auth
       - name: Schwarz-Supplier-Management-System-destination
     provides:
@@ -72,41 +69,6 @@ modules:
           app-protocol: ${protocol}
           app-uri: ${default-uri}
 
-  - name: admin-portal-web
-    type: staticfile
-    path: app/admin-portal
-    parameters:
-      memory: 128M
-      disk-quota: 256M
-      buildpack: staticfile_buildpack
-    build-parameters:
-      builder: custom
-      commands:
-        - npm install
-        - npm run build
-      build-result: dist
-    provides:
-      - name: admin-portal-web-api
-        properties:
-          url: ${default-url}
-
-  - name: supplier-portal-web
-    type: staticfile
-    path: app/supplier-portal
-    parameters:
-      memory: 128M
-      disk-quota: 256M
-      buildpack: staticfile_buildpack
-    build-parameters:
-      builder: custom
-      commands:
-        - npm install
-        - npm run build
-      build-result: dist
-    provides:
-      - name: supplier-portal-web-api
-        properties:
-          url: ${default-url}
 
 
 resources:

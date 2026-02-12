@@ -107,6 +107,7 @@ async function sendInviteEmails(supplierEmail, safeName, safeCode, trackingUrl) 
                         Open Upload Portal
                     </a>
                 </p>
+                <p style="text-align: center; color: #c2410c; margin-bottom: 20px; font-size: 14px;"><strong>Please note:</strong> Both the link and access code will expire in 72 hours.</p>
                 <div style="background: #fffbe6; border: 1px solid #ffe58f; padding: 12px; border-radius: 6px; color: #b45309;">
                     <strong>Security Notice:</strong><br/>
                     Your access code will be sent in a separate email for security reasons.
@@ -128,6 +129,7 @@ async function sendInviteEmails(supplierEmail, safeName, safeCode, trackingUrl) 
                     <p style="margin: 0; color: #6b7280; font-size: 12px; text-transform: uppercase;">Access Code</p>
                     <h1 style="margin: 6px 0; letter-spacing: 8px; color: #111827; font-family: 'Courier New', monospace;">${safeCode}</h1>
                 </div>
+                <p style="text-align: center; color: #c2410c; margin-bottom: 20px; font-size: 14px;"><strong>Please note:</strong> Both the link and access code will expire in 72 hours.</p>
                 <p style="font-size: 12px; color: #6b7280;">Please keep this code confidential and do not share it with unauthorized persons.</p>
             `
         })

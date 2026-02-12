@@ -6,20 +6,38 @@ function getSupplierPortalBaseUrl(req) {
         return process.env.SUPPLIER_PORTAL_URL.replace(/\/$/, '');
     }
 
-    const isLocal = !process.env.VCAP_APPLICATION;
-    if (isLocal) return 'http://localhost:5174';
-
     const host = String(req.get('host') || '').trim();
-    const origin = String(req.get('origin') || '').trim();
 
-    const swapToSupplierHost = (value) => value
-        .replace('schwarz-supplier-management-system-srv', 'supplier-portal-web')
-        .replace('admin-portal-web', 'supplier-portal-web');
+    // 1. Local environment
+    const isLocal = !process.env.VCAP_APPLICATION;
+    if (isLocal) return 'http://localhost:5174/supplierportal'; // Local Supplier Portal
 
-    if (host) {
-        const swappedHost = swapToSupplierHost(host);
-        return `https://${swappedHost}`;
+    // 2. Explicit Env Var check
+    if (process.env.APP_ROUTER_URL) {
+         return process.env.APP_ROUTER_URL.replace(/\/$/, '') + '/supplierportal';
     }
+
+    // 3. Cloud Logic
+    if (host) {
+        let routerHost = host;
+        
+        // KNOWN DEPLOYMENT FIX:
+        // SRV Host: ...-schwarz-supplier-management-system-srv...
+        // Router Host: ...-schwarz-supplier-management-syst4776cf2b...
+        
+        // Check for the specific long SRV name and replace with the known truncated Router name
+        if (routerHost.includes('schwarz-supplier-management-system-srv')) {
+            routerHost = routerHost.replace('schwarz-supplier-management-system-srv', 'schwarz-supplier-management-syst4776cf2b');
+        } 
+        // Fallback: If it's a standard -srv suffix but not the long one above
+        else if (routerHost.includes('-srv')) {
+            routerHost = routerHost.replace('-srv', '-router');
+        }
+
+        return `https://${routerHost}/supplierportal`;
+    }
+
+
 
     if (origin) {
         try {

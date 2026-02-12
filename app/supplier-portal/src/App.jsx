@@ -75,8 +75,8 @@ function App() {
 			setVerifiedEmail('');
 			setVerifiedCode('');
 			setCurrentStep(0);
-			message.warning("Session timed out (15m). Please login again.");
-		}, 1000 * 60 * 2);
+			message.warning("Session timed out (15 min). Please login again.");
+		}, 1000 * 60 * 3);
 		}
 		return () => clearTimeout(timer);
 	}, [isVerified]);

@@ -140,7 +140,7 @@ async function verifyAccessCode(req) {
     if (record.code === hashedCode) {
         const now = new Date();
         const created = new Date(record.createdAt);
-        const isExpired = (now - created) > 1000 * 60 * 4; 
+        const isExpired = (now - created) > 1000 * 60 * 3; 
 
         if (isExpired) {
             return JSON.stringify({ valid: false, error: "Code expired" });
