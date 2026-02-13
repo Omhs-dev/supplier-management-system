@@ -11,6 +11,7 @@ dotenv.config({ path: path.resolve(__dirname, './env.runtime') });
 const importSuppliers = require('./routes/import-suppliers');
 const exportSuppliers = require('./routes/export-suppliers');
 const publicVisit = require('./routes/public-visit');
+const downloadSubmission = require('./routes/download-submission');
 
 cds.on('bootstrap', (app) => {
 
@@ -42,6 +43,7 @@ cds.on('bootstrap', (app) => {
     
     app.use('/import-suppliers', importSuppliers);
     app.use('/export-suppliers', exportSuppliers);
+    app.use('/download-submission', downloadSubmission);
     app.use('/public', publicVisit);
 });
 

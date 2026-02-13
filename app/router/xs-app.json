@@ -36,6 +36,13 @@
       "csrfProtection": false
     },
     {
+      "source": "^/download-submission(.*)$",
+      "target": "/download-submission$1",
+      "destination": "srv-api",
+      "authenticationType": "none",
+      "csrfProtection": false
+    },
+    {
       "source": "^/schwarz-logo/(.*)$",
       "target": "/schwarz-logo/$1",
       "destination": "srv-api",

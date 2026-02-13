@@ -46,13 +46,26 @@ async function createSubmission(req) {
         if (hasFileMeta && !hasFileContent) {
             return req.reject(400, "Uploaded file is still processing. Please wait a moment and submit again.");
         }
+
+        const rawContent = req.data.content;
+        const rawType = rawContent === null ? 'null' : typeof rawContent;
+        const rawCtor = rawContent && rawContent.constructor ? rawContent.constructor.name : '-';
+        const rawLen = Buffer.isBuffer(rawContent)
+            ? rawContent.length
+            : (typeof rawContent === 'string' ? rawContent.length : '-');
+        console.log(`[Upload] Raw content type: ${rawType}, ctor: ${rawCtor}, len: ${rawLen}`);
         
         // file checks
-        const { fileName, mediaType, base64 } = assertPdfUpload({
+        const { fileName, mediaType, base64, buffer } = await assertPdfUpload({
             fileName: req.data.fileName,
             mediaType: req.data.mediaType,
             contentBase64: req.data.content
         });
+
+        console.log(`[Upload] Processing file upload for Submission ID: ${req.data.ID || 'new'}`);
+        console.log(`[Upload] FileName: ${fileName}, MediaType: ${mediaType}`);
+        console.log(`[Upload] Base64 Length (pre-db): ${base64 ? base64.length : 0}`);
+        console.log(`[Upload] Buffer Length (pre-db): ${buffer ? buffer.length : 0}`);
 
         // overwrite normalized/validated fields
         req.data.supplierName = supplierName;
@@ -60,7 +73,7 @@ async function createSubmission(req) {
 
         req.data.fileName = fileName;
         req.data.mediaType = mediaType;
-        req.data.content = base64;
+        // Don't overwrite req.data.content with string, keep it clean or use separate vars
         req.data.contentBase64 = base64;
 
         req.data.submissionDate = new Date().toISOString();
@@ -88,7 +101,7 @@ async function createSubmission(req) {
             userTimeZone: req.data.userTimeZone,
             fileName: req.data.fileName,
             mediaType: req.data.mediaType,
-            content: req.data.content ? Buffer.from(req.data.content, 'base64') : null,
+            content: buffer || null,
             contentBase64: req.data.contentBase64 || null
         };
 
@@ -132,6 +145,5 @@ async function formatSubmission(results) {
         }
     }
 }
-
 
 module.exports = { createSubmission, formatSubmission };

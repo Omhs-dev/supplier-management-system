@@ -83,12 +83,41 @@ function escapeHtml(value) {
 		.replaceAll("'", "&#39;");
 }
 
-function assertPdfUpload({ fileName, mediaType, contentBase64 }) {
+function isReadableStream(value) {
+	return !!(value && typeof value.pipe === "function" && typeof value.on === "function");
+}
+
+function readStreamToBuffer(stream, maxBytes) {
+	return new Promise((resolve, reject) => {
+		const chunks = [];
+		let total = 0;
+
+		stream.on("data", (chunk) => {
+			const part = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+			total += part.length;
+			if (total > maxBytes) {
+				reject(badRequest(`PDF too large (max ${Math.floor(maxBytes / (1024 * 1024))}MB)`));
+				if (typeof stream.destroy === "function") stream.destroy();
+				return;
+			}
+			chunks.push(part);
+		});
+
+		stream.on("end", () => resolve(Buffer.concat(chunks)));
+		stream.on("error", () => reject(badRequest("Failed to read uploaded file content")));
+	});
+}
+
+async function assertPdfUpload({ fileName, mediaType, contentBase64 }) {
 	const name = trimToNull(fileName);
 	const type = trimToNull(mediaType);
-	let b64 = trimToNull(contentBase64);
+	const rawContent = contentBase64;
+	let b64 = null;
+	let buffer = null;
 
-	if (!b64) return { fileName: null, mediaType: null, buffer: null, base64: null };
+	if (rawContent === undefined || rawContent === null || rawContent === "") {
+		return { fileName: null, mediaType: null, buffer: null, base64: null };
+	}
 
 	if (!name) throw badRequest("fileName is required when content is provided");
 	if (!/\.pdf$/i.test(name)) throw badRequest("fileName must end with .pdf");
@@ -97,20 +126,33 @@ function assertPdfUpload({ fileName, mediaType, contentBase64 }) {
 	if (!type) throw badRequest("mediaType is required when content is provided");
 	if (type !== "application/pdf") throw badRequest("Only application/pdf is allowed");
 
-	// Clean up base64 string: remove data URI prefix and whitespace
-	// Check specifically for data: (case insensitive) at the start
-	if (/^data:/i.test(b64)) {
-		const comma = b64.indexOf(",");
-		if (comma !== -1) b64 = b64.slice(comma + 1);
+	if (Buffer.isBuffer(rawContent)) {
+		buffer = rawContent;
+	} else if (rawContent instanceof Uint8Array) {
+		buffer = Buffer.from(rawContent);
+	} else if (isReadableStream(rawContent)) {
+		buffer = await readStreamToBuffer(rawContent, MAX.pdfBytes);
+	} else if (typeof rawContent === "object" && rawContent.type === "Buffer" && Array.isArray(rawContent.data)) {
+		buffer = Buffer.from(rawContent.data);
+	} else {
+		b64 = trimToNull(rawContent);
+		if (!b64) throw badRequest("content is empty");
+
+		// Clean up base64 string: remove data URI prefix and whitespace
+		if (/^data:/i.test(b64)) {
+			const comma = b64.indexOf(",");
+			if (comma !== -1) b64 = b64.slice(comma + 1);
+		}
+		b64 = b64.replace(/\s/g, "");
+		buffer = Buffer.from(b64, "base64");
 	}
-	b64 = b64.replace(/\s/g, "");
 
-	// Allow standard base64 (+/) AND URL-safe base64 (-_)
-	// if (!/^[A-Za-z0-9+/=\-_]+$/.test(b64)) throw badRequest("content must be base64");
-
-	const buffer = Buffer.from(b64, "base64");
 	if (buffer.length === 0) throw badRequest("content is empty");
 	if (buffer.length > MAX.pdfBytes) throw badRequest("PDF too large (max 3MB)");
+
+	if (!b64) {
+		b64 = buffer.toString("base64");
+	}
 
 	// PDF magic bytes: "%PDF"
 	// if (!(buffer[0] === 0x25 && buffer[1] === 0x50 && buffer[2] === 0x44 && buffer[3] === 0x46)) {
