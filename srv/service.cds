@@ -20,7 +20,16 @@ service SupplierService {
 	Admin can see everything
 */
 service AdminService {
-    entity Submissions as projection on my.Submissions;
+    entity Submissions as select from my.Submissions {
+        key ID,
+        supplierName,
+        submissionDate,
+        status,
+        userTimeZone,
+        fileName,
+        mediaType,
+        items
+    };
     entity Suppliers as projection on my.Suppliers;
     
     entity AccessCodes as projection on my.AccessCodes;

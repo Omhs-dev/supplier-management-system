@@ -9,7 +9,11 @@
 		"command": true,
 		"mbt": true,
 		"npx mbt": true,
-		"unzip": true
+		"unzip": true,
+		"/^node -e \"const p=require\\('\\./package\\.json'\\); console\\.log\\(JSON\\.stringify\\(p\\.scripts\\|\\|\\{\\},null,2\\)\\);\"$/": {
+			"approve": true,
+			"matchCommandLine": true
+		}
 	},
 	"SAP HANA SQLScript LSP.URL": "https://cf-eu30.cf.hana-tooling.ingress.orchestration.prod-eu30.hanacloud.ondemand.com/hrtt-service",
 	"SAP HANA SQLScript LSP.XsAdvancedHrttServiceUrl": ""

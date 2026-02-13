@@ -5,6 +5,17 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   base: '/supplierportal/',
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return;
+          if (id.includes('/react/') || id.includes('/react-dom/')) return 'react-vendor';
+          if (id.includes('/antd/') || id.includes('/@ant-design/')) return 'antd-vendor';
+        }
+      }
+    }
+  },
   server: {
     proxy: {
       '/odata': {

@@ -127,11 +127,14 @@ function App() {
 
 	useEffect(() => {
 		fetchSuppliers();
-		fetchSubmissions(true);
-
-		const intervalId = setInterval(() => { fetchSubmissions(false); }, 10000);
-		return () => clearInterval(intervalId);
 	}, []);
+
+	useEffect(() => {
+		if (activeTab !== '2') return;
+		fetchSubmissions(true);
+		const intervalId = setInterval(() => { fetchSubmissions(false); }, 30000);
+		return () => clearInterval(intervalId);
+	}, [activeTab]);
 
 	const fetchSuppliers = async () => {
 		try {
@@ -253,7 +256,7 @@ function App() {
 	const fetchSubmissions = async (isInitialLoad = false) => {
 		if (isInitialLoad) setLoadingSubmissions(true);
 		try {
-			const res = await axios.get('/odata/v4/admin/Submissions?$expand=items&$orderby=submissionDate desc');
+			const res = await axios.get('/odata/v4/admin/Submissions?$select=ID,supplierName,submissionDate,status,userTimeZone,fileName,mediaType&$expand=items($select=ID,goodsName,quantity,unit)&$orderby=submissionDate desc&$top=100');
 			setSubmissions(res.data.value || []);
 		} catch (error) {
 			console.error(error);
@@ -435,30 +438,6 @@ function App() {
 				>
 					{previewData && (
 						<div>
-							<Alert message="Security Protocol Active" type="info" showIcon style={{ marginBottom: 20 }} />
-							<Descriptions bordered column={2} size="small">
-								<Descriptions.Item label="Recipient">{previewData.name}</Descriptions.Item>
-								<Descriptions.Item label="Target Email">{previewData.email}</Descriptions.Item>
-								<Descriptions.Item label="Generated Password">{generatedPass}</Descriptions.Item>
-							</Descriptions>
-						</div>
-					)}
-				</Modal>
-
-				<Modal
-					title={<span><MailOutlined /> Confirm Email Delivery</span>}
-					open={previewModalOpen}
-					onCancel={() => setPreviewModalOpen(false)}
-					width={750}
-					footer={[
-						<Button key="cancel" onClick={() => setPreviewModalOpen(false)}>Cancel</Button>,
-						<Button key="send" type="primary" icon={<SendOutlined />} loading={sendingEmail} onClick={handleConfirmSend}>
-							Send 2 Emails Now
-						</Button>
-					]}
-				>
-					{previewData && (
-						<div>
 							<Alert
 								description={<span>System will send <strong>TWO separate emails</strong> to <strong>{previewData.email}</strong>.</span>}
 								type="info"
@@ -544,7 +523,7 @@ function App() {
 					width={700}
 					footer={[
 						<Button key="close" onClick={() => setDetailModalOpen(false)}>Close</Button>,
-						currentDetail?.content && (
+						currentDetail?.fileName && (
 							<Button key="download" type="primary" icon={<DownloadOutlined />} onClick={() => handleDownloadPdf(null)}>
 								Download PDF
 							</Button>
